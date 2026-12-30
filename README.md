@@ -63,3 +63,18 @@ The Gateway must be built (`LocalExile/.claude/worktrees/parity`, Debug). A stat
 Slice run (one process, 40 builds) is the sequence above. A full run uses `tools-m4/`: `select.py` and `m4_import.py`
 for the batches, then `m4_l2.sh <n>` per batch, or `m5_run.py --sample N --tag m5/sample` for a random sample.
 Run folders go to `scratch/<run-name>` (git-ignored).
+
+## Item accounting (tools-m4)
+`tools-m4/accounting.py`, called by `layer1.py` for every item: each exported modifier line of the PoB XML is reduced to a
+template and its numbers; each saved modifier (characters DB) is rendered through the client's own stat descriptions
+(`client.db` `stat_descriptions`); per template the saved numbers must add up to the exported ones within the display
+rounding. Findings: `acct-lost` (exported line, nothing saved), `acct-unexplained` (saved modifier no line shows),
+`acct-mismatch` (numbers differ: a double count, a wrong roll). Scaling that can legitimately differ is explicit: the
+item's catalyst quality and its "increased/reduced ... Modifier magnitudes" lines (a factor range per modifier kind) and a
+tincture's effect and quality. Classified, not dismissed, each from evidence in the data: `acct-warned-lost` (an importer
+"Skipped modifier" / "NOT imported" warning names the line or the item), `acct-gap-lost` / `acct-gap-unexplained` (the unique's
+own definition in `world.db` has no such line / has this modifier that PoB's text does not show). Named data in the code:
+`SILENT_STATS`, `PREFIX_STATS`, `HIDDEN_BY`, `EXTRA_DESCRIPTIONS` (tincture texts the table lacks), and `known_wording.json`
+(written by `learn_wording.py`: only unambiguous one-to-one rewordings and stat texts seen in one item, never a gem name).
+Tests: `python -I -m unittest discover -s tools-m4 -p "test_*.py"`.
+

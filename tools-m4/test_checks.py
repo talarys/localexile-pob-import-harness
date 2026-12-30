@@ -1,5 +1,5 @@
-"""Tests of the harness's own checks (python -I -m unittest discover -s tools-m4 -p "test_*.py"): the layer 1 stat-total check
-and the layer 2 weapon check's pairing of equal bases. Synthetic data only."""
+"""Tests of the harness's own checks (python -I -m unittest discover -s tools-m4 -p "test_*.py"): the layer 2 weapon check's pairing
+of equal bases and its named relabel (the stat accounting has its own tests, test_accounting.py). Synthetic data only."""
 import sqlite3, sys, unittest
 from collections import Counter
 from pathlib import Path
@@ -19,42 +19,6 @@ class FakeDb:
 
     def stat_names(self, mod_id):
         return self.n[mod_id]
-
-
-def total(nums, mods, names, catq=0, magn=0):
-    it = {"nums": Counter(nums), "catq": catq, "magn": magn}
-    sv = {"statvals": mods}
-    return layer1.stat_total_check(it, sv, FakeDb(names))
-
-
-class StatTotal(unittest.TestCase):
-    def test_double_count_is_flagged(self):  # m12 Void Axe: 211% saved as 211 and 211 beside one exported 211% line
-        r = total([211, 40, 14], [("a", [211]), ("b", [211])], {"a": ["local_physical_damage_+%"], "b": ["local_physical_damage_+%"]})
-        self.assertEqual([x[0] for x in r], ["local_physical_damage_+%"])
-
-    def test_split_line_beside_implicit_is_explained(self):  # Grim Idol: implicit 20, explicit 50 saved as 25 + 25
-        n = {"a": ["rarity"], "b": ["rarity"], "c": ["rarity"]}
-        self.assertEqual(total([1, 20, 31, 50, 106], [("a", [20]), ("b", [25]), ("c", [25])], n), [])
-
-    def test_hybrid_split_is_explained(self):  # Pain Cry: implicit 8, explicit 32 saved as 8 (hybrid) + 24
-        n = {"a": ["spell"], "b": ["spell"], "c": ["spell"]}
-        self.assertEqual(total([8, 12, 13, 18, 32], [("a", [8]), ("b", [8]), ("c", [24])], n), [])
-
-    def test_catalyst_scaled_lines(self):  # Lori's Lantern: two lines of 12% shown for two saved 10s, catalyst quality 20
-        n = {"a": ["res"], "b": ["res"]}
-        self.assertEqual(total([8, 12, 12, 27, 31], [("a", [10]), ("b", [10])], n, catq=20), [])
-        self.assertTrue(total([8, 12, 27, 31], [("a", [10]), ("b", [10])], n, catq=20))  # one 12 line only: still a double count
-
-    def test_explicit_magnitude_scaled_lines(self):  # Subsume the Source: 216% increased explicit magnitudes, 4 x 7 shown as 88
-        n = {c: ["cast"] for c in "abcd"}
-        self.assertEqual(total([88, 216], [(c, [7]) for c in "abcd"], n, magn=216), [])
-        self.assertTrue(total([88, 216], [(c, [7]) for c in "abcd"], n))  # without the magnitude line the 7s are unexplained
-
-    def test_markers_and_zero_rolls(self):  # a counter or flag stat is 1 per modifier; a 0 roll adds nothing
-        n = {"a": ["count"], "b": ["count"]}
-        self.assertEqual(total([10], [("a", [1]), ("b", [1])], n), [])
-        n = {"a": ["effect"], "b": ["effect"]}
-        self.assertEqual(total([26, 50], [("a", [0]), ("b", [0])], n), [])
 
 
 class WeaponPairing(unittest.TestCase):
@@ -82,6 +46,34 @@ class WeaponPairing(unittest.TestCase):
         w = {"base": "Void Fangs", "name": "x", "physMin": 22, "physMax": 41, "attackRate": 1.6, "critChance": 7}
         rows = weapon_check.weapon_rows({"main": w}, sv, db)
         self.assertEqual([r["key"] for r in rows if r["status"] == "mismatch"], ["main:AttackRate"])
+
+    def test_only_the_named_items_attack_rate_is_relabelled(self):
+        names = {"m1": ["local_physical_damage_+%"], "m2": ["local_physical_damage_+%"]}
+        db = FakeDb(names, [("Void Axe", 500, 870, 104, 174)])
+        sv = {"placed": [{"id": 1, "name": "Void Axe", "quality": 0, "statvals": [("m1", [211]), ("m2", [211])]}]}
+        w = {"base": "Void Axe", "name": "Replica Dreamfeather", "physMin": 323, "physMax": 541, "attackRate": 1.9, "critChance": 5}
+        rows = {r["key"]: r["status"] for r in weapon_check.weapon_rows({"main": w}, sv, db)}
+        self.assertEqual(rows["main:AttackRate"], "pob-wording")
+        self.assertEqual(rows["main:PhysMax"], "mismatch")  # the doubled 211% is not hidden by the relabel
+        w["name"] = "Replica Dreamfeather, Eternal Sword"  # PoB's record: name, base
+        rows = {r["key"]: r["status"] for r in weapon_check.weapon_rows({"main": w}, sv, db)}
+        self.assertEqual(rows["main:AttackRate"], "pob-wording")
+        w["name"] = "Some Other Axe"
+        rows = {r["key"]: r["status"] for r in weapon_check.weapon_rows({"main": w}, sv, db)}
+        self.assertEqual(rows["main:AttackRate"], "mismatch")
+
+
+
+
+class StandIn(unittest.TestCase):
+    def test_a_stand_in_item_is_relabelled_only_with_the_importers_warning(self):
+        db = FakeDb({}, [("Eye Gouger", 600, 1500, 10, 20)])
+        sv = {"placed": [{"id": 1, "name": "Eye Gouger", "quality": 0, "statvals": []}]}
+        w = {"base": "Eye Gouger", "name": "The Covetous Dark, Eye Gouger", "physMin": 184, "physMax": 328, "attackRate": 1.53, "critChance": 6}
+        warn = ["Skipped item in Weapon 1: unique name 'The Covetous Dark' cannot be identified in this client. The item itself is NOT imported: "
+                "a blank Eye Gouger with the exported sockets stands in so its gems stay (Grace)."]
+        self.assertIn("stand-in", {r["status"] for r in weapon_check.weapon_rows({"main": w}, sv, db, warn)})
+        self.assertNotIn("stand-in", {r["status"] for r in weapon_check.weapon_rows({"main": w}, sv, db)})
 
 
 if __name__ == "__main__":

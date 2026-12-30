@@ -5,6 +5,9 @@ read back from the scratch save DB (plain SQL).  Output: per build a list of
   python -I tools/layer1.py --tag m1
 """
 import argparse, json, re, sqlite3, xml.etree.ElementTree as ET
+import sys as _sys, pathlib as _pl
+_sys.path.insert(0, str(_pl.Path(__file__).resolve().parent))
+import accounting
 from collections import Counter
 from pathlib import Path
 
@@ -30,6 +33,7 @@ class Db:
         self.c = sqlite3.connect(f"file:{(root / 'data' / 'characters.db').as_posix()}?mode=ro", uri=True)
         self.k = sqlite3.connect(f"file:{(root / 'data' / 'client.db').as_posix()}?mode=ro", uri=True)
         self.base = {}
+        self.acct = accounting.ItemAccounting(self.k, sqlite3.connect(f"file:{(root / 'data' / 'world.db').as_posix()}?mode=ro", uri=True))
         self._stats = {}
         self._names = {}
         for row in self.k.execute("SELECT HASH32, Name FROM BaseItemTypes"):
@@ -65,7 +69,7 @@ class Db:
         return self.base.get(t & 0xFFFFFFFF, f"?type{t}")
 
 
-def parse_item(text):
+def parse_item(text, ranges=None):
     lines = [l.strip() for l in text.strip().splitlines() if l.strip() and not l.strip().startswith("<")]
     rarity = (lines[0].split(":", 1)[1].strip() if lines and lines[0].startswith("Rarity:") else "NORMAL").upper()
     body = lines[1:]
@@ -74,7 +78,7 @@ def parse_item(text):
     if rarity == "RELIC":
         rarity = "UNIQUE"  # foil unique
     base = re.sub(r"\s*\(.*\)$", "", base)  # "Two-Toned Boots (Armour/Energy Shield)" is saved as "Two-Toned Boots"
-    info = {"rarity": rarity, "name": name, "base": base, "quality": 0, "sockets": 0, "mods": 0, "corrupted": False}
+    info = {"text": text, "ranges": ranges or {}, "rarity": rarity, "name": name, "base": base, "quality": 0, "sockets": 0, "mods": 0, "corrupted": False}
     imp = None
     for i, l in enumerate(body):
         m = re.match(r"Implicits:\s*(\d+)", l)
@@ -101,7 +105,15 @@ def parse_item(text):
         # r4: the two things that scale a saved roll into the exported line: the catalyst's quality (the server applies it when it
         # reads the item) and the "N% increased Explicit Modifier magnitudes" line (Subsume the Source)
         info["catq"] = sum(int(re.sub(r"\D", "", l) or 0) for l in body if l.startswith("CatalystQuality:"))
-        info["magn"] = sum(int(m.group(1)) for l in mods for m in [re.match(r"(\d+)% increased Explicit Modifier magnitudes", re.sub(r"\{[^}]*\}", "", l))] if m)
+        # "N% increased|reduced <Kind> [<Tag>] Modifier magnitudes" lines (Explicit, Prefix, Suffix, Implicit, Unveiled, Enchantment; the
+        # crafted ones carry a tag: Explicit Cold, Explicit Resistance ...): [(kind, signed percent)]
+        mg = []
+        for l in mods:
+            m = re.match(r"(\d+)% (increased|reduced) (Explicit|Prefix|Suffix|Implicit|Unveiled|Enchantment)(?: [A-Za-z ]+?)? Modifier magnitudes",
+                         re.sub(r"\{[^}]*\}", "", l))
+            if m:
+                mg.append((m.group(3), int(m.group(1)) * (1 if m.group(2) == "increased" else -1)))
+        info["magn"] = tuple(mg)
     return info
 
 
@@ -115,7 +127,7 @@ def read_pob(path):
     mast = {int(a): int(b2) for a, b2 in re.findall(r"\{(\d+),(\d+)\}", spec.get("masteryEffects") or "")}
     items = {}
     for it in root.find("Items").findall("Item"):
-        items[int(it.get("id"))] = parse_item(it.text or "")
+        items[int(it.get("id"))] = parse_item(it.text or "", {int(r.get("id")): float(r.get("range")) for r in it.findall("ModRange")})
     iset_all = root.find("Items").findall("ItemSet")
     iset = iset_all[int(root.find("Items").get("activeItemSet", "1")) - 1] if iset_all else None
     equipped = {}
@@ -167,11 +179,15 @@ def saved_state(db, name):
             d["mods"] = c.execute("SELECT count(*) FROM item_mods WHERE item=?", (r[0],)).fetchone()[0]
             # m7: a client modifier can carry several stat lines (Sublime Vision's one row has three), so the lines a saved item shows
             # are the stat count of each saved modifier, not the row count
-            mrows = c.execute("SELECT mod, stat_values FROM item_mods WHERE item=?", (r[0],)).fetchall()
+            mrows = c.execute("SELECT mod, stat_values, section FROM item_mods WHERE item=?", (r[0],)).fetchall()
+            d["secs"] = [m[2] for m in mrows]
             d["lines"] = sum(db.stat_count(m[0]) for m in mrows)
             d["statvals"] = [(m[0], json.loads(m[1] or "[]")) for m in mrows]
             placed.append(d)
         elif r[2] == "socketed":
+            mrows = c.execute("SELECT mod, stat_values, section FROM item_mods WHERE item=?", (r[0],)).fetchall()
+            d["secs"] = [m[2] for m in mrows]
+            d["statvals"] = [(m[0], json.loads(m[1] or "[]")) for m in mrows]
             socketed.append(d)
     return {"cls": CLASSES[ch[1]], "level": ch[2], "passives": set(json.loads(cs[1] or "[]")),
             "cluster": json.loads(cs[2] or "[]"), "pantheon": (cs[3], cs[4]),
@@ -180,75 +196,14 @@ def saved_state(db, name):
             "placed": placed, "socketed": socketed}
 
 
-SCALES = (1, 100, 60, 1000, 10, 0.01, 1 / 60)
-
-
-def _explained(vals, avail, scales):
-    """r4: can the saved values be split into groups, each group's sum one exported line of the item (scaled by a unit
-    conversion f and the catalyst / explicit-magnitude factor g), every line used once?  (A line shown for a split roll, a
-    catalyst-boosted roll, a hybrid sharing a line with a plain affix.)  scales: (f, g) pairs."""
-    if not vals:
-        return True
-    if len(vals) > 10:
-        return True  # too many to split: the repeated-value rule alone decides
-    first, rest = vals[0], vals[1:]
-    for mask in range(1 << len(rest)):
-        grp = [first] + [v for i, v in enumerate(rest) if mask >> i & 1]
-        left = [v for i, v in enumerate(rest) if not mask >> i & 1]
-        tot = abs(sum(grp))
-        for f, g in scales:
-            r = 0.5 * len(grp) * g if g != 1 else 0  # each saved roll is rounded before the factor
-            for n in [n for n, c in avail.items() if c > 0]:
-                if abs(tot * g * f - n) <= 0.011 + r * f or abs(tot * g / f - n) <= 0.011 + r / f:
-                    avail[n] -= 1
-                    ok = _explained(left, avail, scales)
-                    avail[n] += 1
-                    if ok:
-                        return True
-    return False
-
-
-def stat_total_check(it, saved, db):
-    """r3: the item's total of a stat against the exported lines. A stat saved by two or more modifiers (a plain affix and a
-    hybrid) must be explained by the exported numbers: either the sum is a number of a line, or no value is saved more often than the
-    exported lines show it (a crafted and a natural line show separately).  A double count (211% saved as 211 and 211 beside
-    one exported 211% line) is a value saved twice with one line.  Output: list of (stat, values, sum).
-    r4: a repeated value is still explained when the saved values split into groups that each add up to one exported line (the
-    line of a split roll, the item's catalyst quality or its explicit-magnitude line scaling it); a stat whose modifiers all carry
-    1 (a counter or a flag: Grand Spectrum, Primordial Chain) or 0 is not a roll."""
-    nums = Counter(it.get("nums") or {})
-    if not nums:
-        return []
-    mult = [1.0]
-    for pct in (it.get("catq") or 0, it.get("magn") or 0):
-        if pct:
-            mult += [(1 + pct / 100) * m for m in mult]
-    per = {}
-    for mod_id, vals in saved.get("statvals", []):
-        for name, v in zip(db.stat_names(mod_id), vals):
-            per.setdefault(name, []).append(v)
-    out = []
-    for name, vals in per.items():
-        if len(vals) < 2 or name == "?" or name.startswith(("local_unique_hungry_loop", "local_has_X")):
-            continue
-        if all(v == 0 for v in vals) or all(abs(v) == 1 for v in vals):
-            continue
-        tot = sum(vals)
-        if any(abs(abs(tot) * f - n) < 0.011 or abs(abs(tot) / f - n) < 0.011 for n in nums for f in SCALES):
-            continue
-        # the double-count signature: one value saved more often than the exported lines show it
-        def shown(v):
-            return sum(c for n, c in nums.items() if any(abs(abs(v) * f - n) < 0.011 or abs(abs(v) / f - n) < 0.011 for f in SCALES))
-        if any(k >= 2 and shown(v) < k for v, k in Counter(vals).items()):
-            if _explained(vals, Counter(nums), [(f, m) for f in SCALES for m in mult]):
-                continue
-            out.append((name, vals, tot))
-    return out
-
-
 def mentioned(warnings, *tokens):
     low = [w.lower() for w in warnings]
     return any(t and t.lower() in w for t in tokens for w in low)
+
+
+def uname(it):
+    """The unique's name for the server-definition lookup (a Foulborn copy is looked up under its plain name)."""
+    return re.sub(r"^Foulborn ", "", it["name"]) if it["rarity"] == "UNIQUE" else None
 
 
 def diff_build(pob, sv, warnings, db):
@@ -317,11 +272,28 @@ def diff_build(pob, sv, warnings, db):
             return ((it["rarity"][0] == "NMRU"[x["rarity"]]) * 4 + (it["corrupted"] == x["corrupted"]) * 2
                     + (it["quality"] == x["quality"]) * 1 + (it["sockets"] == len(x["sockets"])) * 1.5  # m7: same socket count (two Thicket Bows)
                     - abs(it["mods"] - x.get("lines", x.get("mods", it["mods"]))) * 0.5)  # m7: compare with the stat lines, and weigh them (jewels share bases)
-        s = max(cands, key=score)
+        def findings(x):
+            r = db.acct.item(it["text"], it["ranges"], x.get("statvals", []), it.get("catq"), it.get("magn") or (), it["quality"] if "Tincture" in it["base"] else None, x.get("secs"), uname(it))
+            return sum(len(v) for v in r.values())
+        # items of one base (jewels): pair with the saved item the accounting explains best, then by the structural score
+        s = max(cands, key=lambda x: (-findings(x), score(x))) if len(cands) > 1 else cands[0]
         pool.remove(s)
-        for name, vals, tot in stat_total_check(it, s, db):
-            add("item-stat-total", f"{slot}: {it['name']} ({it['base']}) {name}", f"line numbers {sorted(it['nums'])[:12]}",
-                f"saved {vals} total {tot}", False)
+        r = db.acct.item(it["text"], it["ranges"], s.get("statvals", []), it.get("catq"), it.get("magn") or (), it["quality"] if "Tincture" in it["base"] else None, s.get("secs"), uname(it))
+        # A lost line the importer itself reported (a "Skipped modifier ..." warning that quotes the line) is a warned loss, not a silent one.
+        quoted = [w.lower() for w in warnings if w.startswith("Skipped modifier")]
+        warned = [x for x in r["lost"] if re.sub(r"\{[^}]*\}", "", x["line"]).strip().lower() in " ".join(quoted)]
+        # An item the importer reported as NOT imported (blank stand-in base, "Skipped item in <slot>: unique name '<name>' ...") has all of
+        # its lines lost on purpose: that warning names the unique.
+        stood_in = {m.group(1) for w in warnings if "NOT imported" in w for m in [re.search(r"unique name '(.+?)' cannot be identified", w)] if m}
+        if it["name"] in stood_in:
+            warned = warned + [x for x in r["lost"] if x not in warned]
+        r["warned-lost"] = warned
+        r["lost"] = [x for x in r["lost"] if x not in warned]
+        for kind, rows in r.items():
+            for row in rows:
+                add("acct-" + kind, f"{slot}: {it['name']} ({it['base']})", row.get("line") or row.get("exported") or row.get("template"),
+                    row.get("mod") or row.get("saved") or row.get("numbers"), False)
+                out[-1]["detail"] = row
         if it["rarity"][0] != "NMRU"[s["rarity"]]:
             add("item-rarity", f"{slot}: {it['base']}", it["rarity"], "NMRU"[s["rarity"]], None, toks)
         if it["quality"] != s["quality"]:
@@ -330,16 +302,6 @@ def diff_build(pob, sv, warnings, db):
             add("item-corrupted", f"{slot}: {it['base']}", it["corrupted"], s["corrupted"], None, toks)
         if it["sockets"] != len(s["sockets"]) and "Flask" not in slot and "Jewel" not in slot:
             add("item-sockets", f"{slot}: {it['base']}", it["sockets"], len(s["sockets"]), None, toks)
-        if "mods" not in s or it["name"] == "Impossible Escape":  # m4: wrapped keystone-radius line counted as 2 + marker lines
-            pass
-        elif it["mods"] > 0 and s["mods"] == 0:
-            add("item-mods", f"{slot}: {it['name']} all mods lost", it["mods"], 0, None, toks)
-        elif "Flask" in slot or it["base"].endswith("Jewel") and it["rarity"] == "UNIQUE" and it["name"] in TIMELESS:
-            pass  # line counts do not map to mods (flask effect lines, timeless-jewel seed lines)
-        elif it["mods"] > 0 and s.get("lines", s["mods"]) * 2 < it["mods"]:
-            add("item-mods", f"{slot}: {it['name']} fewer than half the mod lines", it["mods"], s["mods"], None, toks)
-        elif it["mods"] > s["mods"] and it["mods"] != s["mods"] and s["mods"] * 1 < it["mods"] - 3:
-            add("item-mods-possible", f"{slot}: {it['name']} mod count (hybrid mods merge lines)", it["mods"], s["mods"], None, toks)
     # gems
     savedq = {}
     for g in sv["socketed"]:

@@ -1,0 +1,267 @@
+{
+ "wording": {
+  "grants level # penance mark skill": "grants level # penance mark",
+  "this item can be anointed by cassia": "can be anointed",
+  "#% increased effect of offerings": "your offerings have #% increased effect",
+  "grants summon greater harbinger of brutality": "grants summon greater harbinger of brutality skill",
+  "can consume # additional uncorrupted support gems": "can consume # uncorrupted support gems"
+ },
+ "stat": {
+  "gain_x_rage_on_hit_with_tinctured_weapons": "gain # rage on melee weapon hit",
+  "base_mana_gained_on_tinctured_weapon_kill": "gain # mana per enemy killed with melee weapons",
+  "chance_to_shock_%_with_tinctured_weapons": "#% chance to shock with melee weapons",
+  "shock_effect_+%_with_tinctured_weapons": "#% increased effect of shock from melee weapons",
+  "chance_to_blind_on_hit_%_with_tinctured_weapons": "#% chance to blind enemies on hit with melee weapons",
+  "blind_effect_+%_with_tinctured_weapons": "#% increased effect of blind from melee weapons",
+  "critical_strike_multiplier_+_with_tinctured_weapons": "#% to melee weapon critical strike multiplier",
+  "hits_ignore_enemy_monster_physical_damage_reduction_%_chance_with_tinctured_weapons": "melee weapon hits have #% chance to ignore enemy physical damage reduction"
+ },
+ "evidence": [
+  {
+   "stat": "gain_x_rage_on_hit_with_tinctured_weapons",
+   "template": "gain # rage on melee weapon hit",
+   "build": "123ea84a7faf",
+   "item": "Flask 2: The Battle Within (Oakbranch Tincture)"
+  },
+  {
+   "exported": "grants level # penance mark skill",
+   "client": "grants level # penance mark",
+   "build": "19eb5d325f7e",
+   "item": "Ring 1: The Hateful Accuser (Nameless Ring)"
+  },
+  {
+   "exported": "this item can be anointed by cassia",
+   "client": "can be anointed",
+   "build": "1df6f151ee06",
+   "item": "Gloves: Breathstealer (Hydrascale Gauntlets)"
+  },
+  {
+   "exported": "#% increased effect of offerings",
+   "client": "your offerings have #% increased effect",
+   "build": "239ab6313a2c",
+   "item": "Body Armour: Viper Sanctuary (Twilight Regalia)"
+  },
+  {
+   "exported": "grants level # penance mark skill",
+   "client": "grants level # penance mark",
+   "build": "25d96eb78f67",
+   "item": "Ring 2: The Hateful Accuser (Nameless Ring)"
+  },
+  {
+   "exported": "grants summon greater harbinger of brutality",
+   "client": "grants summon greater harbinger of brutality skill",
+   "build": "2b88cd956fa5",
+   "item": "Weapon 1: The Yielding Mortality (Imperial Staff)"
+  },
+  {
+   "exported": "grants summon greater harbinger of brutality",
+   "client": "grants summon greater harbinger of brutality skill",
+   "build": "37ebdfb84805",
+   "item": "Weapon 1: The Yielding Mortality (Imperial Staff)"
+  },
+  {
+   "exported": "grants summon greater harbinger of brutality",
+   "client": "grants summon greater harbinger of brutality skill",
+   "build": "38d5368ca8c8",
+   "item": "Weapon 1: The Yielding Mortality (Imperial Staff)"
+  },
+  {
+   "exported": "this item can be anointed by cassia",
+   "client": "can be anointed",
+   "build": "38d5368ca8c8",
+   "item": "Boots: The Stampede (Assassin's Boots)"
+  },
+  {
+   "exported": "#% increased effect of offerings",
+   "client": "your offerings have #% increased effect",
+   "build": "4184f6c7a2c1",
+   "item": "Body Armour: Rift Jack (Twilight Regalia)"
+  },
+  {
+   "exported": "#% increased effect of offerings",
+   "client": "your offerings have #% increased effect",
+   "build": "418a66bbe648",
+   "item": "Body Armour: Hate Pelt (Destiny Leather)"
+  },
+  {
+   "stat": "base_mana_gained_on_tinctured_weapon_kill",
+   "template": "gain # mana per enemy killed with melee weapons",
+   "build": "45be296fbecc",
+   "item": "Flask 5: Tenacious Prismatic Tincture of Assimilation (Tenacious Prismatic Tincture of Assimilation)"
+  },
+  {
+   "stat": "chance_to_shock_%_with_tinctured_weapons",
+   "template": "#% chance to shock with melee weapons",
+   "build": "596fd86aa535",
+   "item": "Flask 4: Perceptive Fulgurite Tincture of Skill (Perceptive Fulgurite Tincture of Skill)"
+  },
+  {
+   "stat": "shock_effect_+%_with_tinctured_weapons",
+   "template": "#% increased effect of shock from melee weapons",
+   "build": "596fd86aa535",
+   "item": "Flask 4: Perceptive Fulgurite Tincture of Skill (Perceptive Fulgurite Tincture of Skill)"
+  },
+  {
+   "exported": "can consume # additional uncorrupted support gems",
+   "client": "can consume # uncorrupted support gems",
+   "build": "61e248de5ee0",
+   "item": "Ring 2: The Hungry Loop (Unset Ring)"
+  },
+  {
+   "stat": "chance_to_blind_on_hit_%_with_tinctured_weapons",
+   "template": "#% chance to blind enemies on hit with melee weapons",
+   "build": "662feb7c402e",
+   "item": "Flask 2: Persistent Sporebloom Tincture of Skill (Persistent Sporebloom Tincture of Skill)"
+  },
+  {
+   "stat": "blind_effect_+%_with_tinctured_weapons",
+   "template": "#% increased effect of blind from melee weapons",
+   "build": "662feb7c402e",
+   "item": "Flask 2: Persistent Sporebloom Tincture of Skill (Persistent Sporebloom Tincture of Skill)"
+  },
+  {
+   "exported": "can consume # additional uncorrupted support gems",
+   "client": "can consume # uncorrupted support gems",
+   "build": "6b8e8055eeb7",
+   "item": "Ring 2: The Hungry Loop (Unset Ring)"
+  },
+  {
+   "exported": "#% increased effect of offerings",
+   "client": "your offerings have #% increased effect",
+   "build": "6e5671d5dd34",
+   "item": "Body Armour: Vortex Salvation (Sacred Chainmail)"
+  },
+  {
+   "exported": "#% increased effect of offerings",
+   "client": "your offerings have #% increased effect",
+   "build": "7052e327253c",
+   "item": "Body Armour: Rune Salvation (Sacred Chainmail)"
+  },
+  {
+   "exported": "grants summon greater harbinger of brutality",
+   "client": "grants summon greater harbinger of brutality skill",
+   "build": "74cd5682a116",
+   "item": "Weapon 1: The Yielding Mortality (Imperial Staff)"
+  },
+  {
+   "exported": "grants summon greater harbinger of brutality",
+   "client": "grants summon greater harbinger of brutality skill",
+   "build": "7ac153bf13d7",
+   "item": "Weapon 1: The Yielding Mortality (Imperial Staff)"
+  },
+  {
+   "stat": "critical_strike_multiplier_+_with_tinctured_weapons",
+   "template": "#% to melee weapon critical strike multiplier",
+   "build": "7ac153bf13d7",
+   "item": "Flask 5: Insightful Prismatic Tincture of Rage (Insightful Prismatic Tincture of Rage)"
+  },
+  {
+   "exported": "this item can be anointed by cassia",
+   "client": "can be anointed",
+   "build": "7b2677b519a5",
+   "item": "Gloves: Breathstealer (Hydrascale Gauntlets)"
+  },
+  {
+   "stat": "hits_ignore_enemy_monster_physical_damage_reduction_%_chance_with_tinctured_weapons",
+   "template": "melee weapon hits have #% chance to ignore enemy physical damage reduction",
+   "build": "84de124a3a05",
+   "item": "Flask 2: Persistent Blood Sap Tincture of Overwhelming (Persistent Blood Sap Tincture of Overwhelming)"
+  },
+  {
+   "stat": "gain_x_rage_on_hit_with_tinctured_weapons",
+   "template": "gain # rage on melee weapon hit",
+   "build": "85f69c57b3a2",
+   "item": "Flask 5: Herbal Oakbranch Tincture of Infusing (Herbal Oakbranch Tincture of Infusing)"
+  },
+  {
+   "exported": "grants summon greater harbinger of brutality",
+   "client": "grants summon greater harbinger of brutality skill",
+   "build": "8f0ce0a6350c",
+   "item": "Weapon 1: The Yielding Mortality (Imperial Staff)"
+  },
+  {
+   "exported": "grants summon greater harbinger of brutality",
+   "client": "grants summon greater harbinger of brutality skill",
+   "build": "a2fd29046aff",
+   "item": "Weapon 1: The Yielding Mortality (Imperial Staff)"
+  },
+  {
+   "exported": "#% increased effect of offerings",
+   "client": "your offerings have #% increased effect",
+   "build": "a3b1692254be",
+   "item": "Body Armour: Dusk Shelter (Twilight Regalia)"
+  },
+  {
+   "stat": "base_mana_gained_on_tinctured_weapon_kill",
+   "template": "gain # mana per enemy killed with melee weapons",
+   "build": "afeecf6d24e3",
+   "item": "Flask 2: Tenacious Prismatic Tincture of Assimilation (Tenacious Prismatic Tincture of Assimilation)"
+  },
+  {
+   "exported": "#% increased effect of offerings",
+   "client": "your offerings have #% increased effect",
+   "build": "b8cf22867c62",
+   "item": "Body Armour: Soul Keep (Twilight Regalia)"
+  },
+  {
+   "exported": "grants summon greater harbinger of brutality",
+   "client": "grants summon greater harbinger of brutality skill",
+   "build": "c267ae178d55",
+   "item": "Weapon 1: The Yielding Mortality (Imperial Staff)"
+  },
+  {
+   "exported": "#% increased effect of offerings",
+   "client": "your offerings have #% increased effect",
+   "build": "c80c4159d195",
+   "item": "Body Armour: Maelstrom Suit (Arcane Vestment)"
+  },
+  {
+   "exported": "#% increased effect of offerings",
+   "client": "your offerings have #% increased effect",
+   "build": "cce7d8afb830",
+   "item": "Body Armour: Soul Keep (Twilight Regalia)"
+  },
+  {
+   "exported": "this item can be anointed by cassia",
+   "client": "can be anointed",
+   "build": "d02ef29c2e20",
+   "item": "Gloves: Breathstealer (Hydrascale Gauntlets)"
+  },
+  {
+   "exported": "grants summon greater harbinger of brutality",
+   "client": "grants summon greater harbinger of brutality skill",
+   "build": "d03837c830e5",
+   "item": "Weapon 1: The Yielding Mortality (Imperial Staff)"
+  },
+  {
+   "stat": "critical_strike_multiplier_+_with_tinctured_weapons",
+   "template": "#% to melee weapon critical strike multiplier",
+   "build": "d32a52a3bf29",
+   "item": "Flask 3: Persevering Rosethorn Tincture of Fury (Persevering Rosethorn Tincture of Fury)"
+  },
+  {
+   "exported": "this item can be anointed by cassia",
+   "client": "can be anointed",
+   "build": "dd215ded8c52",
+   "item": "Boots: The Stampede (Assassin's Boots)"
+  },
+  {
+   "exported": "#% increased effect of offerings",
+   "client": "your offerings have #% increased effect",
+   "build": "df532411e436",
+   "item": "Body Armour: The Queen's Hunger (Vaal Regalia)"
+  },
+  {
+   "exported": "this item can be anointed by cassia",
+   "client": "can be anointed",
+   "build": "df532411e436",
+   "item": "Gloves: Breathstealer (Hydrascale Gauntlets)"
+  },
+  {
+   "exported": "grants summon greater harbinger of brutality",
+   "client": "grants summon greater harbinger of brutality skill",
+   "build": "ece2cc0c8cfa",
+   "item": "Weapon 1: The Yielding Mortality (Imperial Staff)"
+  }
+ ]
+}

@@ -27,11 +27,11 @@ for r in imp:
         c["pob-error"] += 1
         out[bid] = {"error": w["error"]}
         continue
-    rows = weapon_check.weapon_rows(w, layer1.saved_state(db, r["name"]), db)
+    rows = weapon_check.weapon_rows(w, layer1.saved_state(db, r["name"]), db, r["warnings"])
     out[bid] = rows
     c["builds"] += 1
     st = Counter(x["status"] for x in rows)
-    c["builds-with-compared-rows"] += bool(st["match"] or st["mismatch"] or st["pob-wording"])
+    c["builds-with-compared-rows"] += bool(st["match"] or st["mismatch"] or st["pob-wording"] or st["stand-in"])
     for k, v in st.items():
         c["rows-" + k] += v
     m = [x for x in rows if x["status"] == "mismatch"]

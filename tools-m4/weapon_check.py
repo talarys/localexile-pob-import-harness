@@ -8,7 +8,7 @@ strike chance includes the global increases too; only the attack duration (main_
 item's own. So the comparison is PoB's item value against the saved item's rolled mods, with a neutral PoB value: a saved
 modifier counted twice (211% saved as 422%) shows as a physical damage far above PoB's.
   rows: {key, pob, saved, status}; status match / mismatch / skipped (a stat the check does not model)."""
-import json, subprocess
+import json, re, subprocess
 from pathlib import Path
 import layer1
 
@@ -24,14 +24,14 @@ def base_numbers(db, base):
     return r
 
 
-# Stats the game keeps global but PoB's text parser reads as the weapon's own when the wording is "increased Attack Speed" on a
-# weapon (PoB's local/global rule differs from the client's stat ids): a difference with one of them saved is PoB's wording.
-POB_LOCAL = ("attack_speed_+%", "damage_+%", "physical_damage_+%", "critical_strike_chance_+%", "base_critical_strike_chance",
-             "additional_critical_strike_chance", "weapon_physical_damage_+%", "physical_attack_damage_+%")
-
-
-def pob_wording(db, item):
-    return any(n in POB_LOCAL for mod_id, _ in item.get("statvals", []) for n in db.stat_names(mod_id))
+# The three items whose server definitions (world.db unique_item_mods) use the global attack_speed_+% mod where PoB reads the
+# wording "increased Attack Speed" on a weapon as the weapon's own: the saved item equals the server's, PoB's local rate differs.
+# Only their AttackRate row is relabelled, nothing else of them and no other item.
+POB_WORDING_ITEMS = {
+    "Replica Dreamfeather": "IncreasedAttackSpeedUniqueGlovesDemigods1-style global attack speed in the server's definition",
+    "The Golden Charlatan": "global attack speed in the server's definition",
+    "The Saviour": "global attack speed in the server's definition",
+}
 
 
 def expected(db, base, item):
@@ -64,6 +64,17 @@ def pob_weapons(xml, out, pobexe, pobdir, support):
     return json.loads(out.read_text(encoding="utf-8"))
 
 
+def _title(w):
+    """The item's own name: PoB's weapon record names it 'Replica Dreamfeather, Eternal Sword' (name, base)."""
+    return (w.get("name") or "").split(",")[0].strip()
+
+
+def _stand_ins(warnings):
+    """Items the importer itself reported as not imported, with a blank stand-in base in their place (its warning "Skipped item in
+    <slot>: ... The item itself is NOT imported: a blank <base> ..."; the unique's name is in the warning's reason)."""
+    return {m.group(1) for w in warnings if "NOT imported" in w for m in [re.search(r"unique name '(.+?)' cannot be identified", w)] if m}
+
+
 def close(a, b, rel=0.01, ab=1.0):
     return abs(a - b) <= max(ab, rel * max(abs(a), abs(b)))
 
@@ -73,7 +84,7 @@ def _err(w, e):
     return sum(abs(p - q) / max(1.0, abs(p)) for p, q in zip((w["physMin"], w["physMax"], w["attackRate"], w["critChance"]), e))
 
 
-def weapon_rows(pob, sv, db):
+def weapon_rows(pob, sv, db, warnings=()):
     """r4: a main hand and an off hand of one base (two Void Fangs, two Demon's Horns) are paired with the saved items as a
     pair, the assignment (each saved item once) with the smallest total difference: pairing each slot alone could compare the
     off hand with the main hand's item (its attack speed) and report a difference that is not there."""
@@ -109,5 +120,7 @@ def weapon_rows(pob, sv, db):
         for key, p, sv_, rel, ab in (("PhysMin", w["physMin"], e[0], 0.01, 1.0), ("PhysMax", w["physMax"], e[1], 0.01, 1.0),
                                      ("AttackRate", w["attackRate"], e[2], 0.005, 0.011), ("CritChance", w["critChance"], e[3], 0.005, 0.011)):
             rows.append({"key": f"{slot}:{key}", "pob": p, "saved": sv_, "item": w.get("name"),
-                         "status": "match" if close(p, sv_, rel, ab) else ("pob-wording" if pob_wording(db, x) else "mismatch")})
+                         "status": "match" if close(p, sv_, rel, ab) else (
+                             "pob-wording" if key == "AttackRate" and _title(w) in POB_WORDING_ITEMS
+                             else "stand-in" if _title(w) in _stand_ins(warnings) else "mismatch")})
     return rows
