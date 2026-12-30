@@ -345,6 +345,22 @@ def factor_range(gen, catq, magn, sec=5):
     return (1 + down / 100, 1 + up / 100)
 
 
+_MODS = {}
+
+
+def mod_row(k, mod_id, cols):
+    """The first Mods row with this Id (what `SELECT cols FROM Mods WHERE Id=? ` returns first), None if none. Mods has no index on
+    Id, so every SELECT was a full table scan (about 2 ms): the whole table is read once per connection instead."""
+    idx = _MODS.get(id(k))
+    if idx is None:
+        idx = _MODS[id(k)] = {}
+        names = [d[1] for d in k.execute("PRAGMA table_info(Mods)")]
+        for row in k.execute("SELECT * FROM Mods"):
+            idx.setdefault(row[names.index("Id")], dict(zip(names, row)))
+    r = idx.get(mod_id)
+    return None if r is None else tuple(r[c] for c in cols)
+
+
 class ItemAccounting:
     def __init__(self, client_db, world_db=None):
         self.k = client_db
@@ -355,7 +371,7 @@ class ItemAccounting:
 
     def stat_names(self, mod_id):
         if mod_id not in self._stats:
-            row = self.k.execute("SELECT " + ",".join(f"StatsKey{i}" for i in range(1, 9)) + " FROM Mods WHERE Id=?", (mod_id,)).fetchone()
+            row = mod_row(self.k, mod_id, [f"StatsKey{i}" for i in range(1, 9)])
             keys = [x for x in (row or ()) if x is not None]
             self._stats[mod_id] = [(self.k.execute("SELECT Id FROM Stats WHERE _row=?", (x,)).fetchone() or ("?",))[0] for x in keys]
         return self._stats[mod_id]
@@ -388,7 +404,7 @@ class ItemAccounting:
         return out
 
     def gen_type(self, mod_id):
-        row = self.k.execute("SELECT GenerationType FROM Mods WHERE Id=?", (mod_id,)).fetchone()
+        row = mod_row(self.k, mod_id, ["GenerationType"])
         return row[0] if row else 0
 
     # Cluster jewels: "Adds N Passive Skills" and "Added Small Passive Skills grant: ..." are the jewel's enchantment, saved as its one
@@ -422,7 +438,7 @@ class ItemAccounting:
             templates = set()
             for mod in ids:
                 names = self.stat_names(mod)
-                row = self.k.execute("SELECT " + ",".join(f"Stat{i}Min,Stat{i}Max" for i in range(1, 9)) + " FROM Mods WHERE Id=?", (mod,)).fetchone()
+                row = mod_row(self.k, mod, [c for i in range(1, 9) for c in (f"Stat{i}Min", f"Stat{i}Max")])
                 if not names or not row:
                     continue
                 for pick in (0, 1):

@@ -14,7 +14,7 @@ left out of the failure count (they stay listed). Everything else is a finding.
 
   python -I tools/layer2.py --tag m2fair [--expect] [--keep-flasks]
 """
-import argparse, concurrent.futures as cf, json, math, os, re, subprocess, sys, xml.etree.ElementTree as ET
+import time, argparse, concurrent.futures as cf, json, math, os, re, subprocess, sys, xml.etree.ElementTree as ET
 from collections import Counter
 from pathlib import Path
 
@@ -270,6 +270,9 @@ def main():
     ap.add_argument("--keep-flasks", action="store_true", help="PoB with the corpus's flasks on, flasks state on the server")
     a = ap.parse_args()
     res = HERE / "results" / a.tag
+    _t0 = [time.time()]
+    def lap(w):
+        n = time.time(); print(f"  TIMING l2 {w} {n - _t0[0]:.1f}s", file=sys.stderr, flush=True); _t0[0] = n
     imp = json.loads((res / "import.json").read_text(encoding="utf-8"))
     names = [r["name"] for r in imp if r.get("applied") and r["applied"]["Ok"]]
     px = res / "pobxml"; po = res / "pob2"; px.mkdir(exist_ok=True); po.mkdir(exist_ok=True)
@@ -280,10 +283,12 @@ def main():
         jobs.append((bid, px / f"{bid}.xml", po / f"{bid}.json"))
     with cf.ThreadPoolExecutor(6) as ex:
         pobs = {b: p for (b, _, _), p in zip(jobs, ex.map(lambda j: pob_calc(j[1], j[2]), jobs))}
+    lap("pob_calc")
     sup = PAR / "tests" / "parity" / "pob" / "support"
     with cf.ThreadPoolExecutor(6) as ex:  # r3: the weapon check's PoB side
         wpobs = dict(zip([b for b, _, _ in jobs], ex.map(
             lambda j: weapon_check.pob_weapons(j[1], po / f"{j[0]}.weapon.json", POBEXE, POBDIR, sup), jobs)))
+    lap("weapon-pob")
     states = {r["name"]: server_state(r["xml"], a.keep_flasks) for r in imp}
     states = {k: v for k, v in states.items() if v}
     chars_db = SCR / "data" / "characters.db"
@@ -296,6 +301,7 @@ def main():
                 auras = enabled_gem_ids(r["xml"])
                 dst.execute("UPDATE character_saves SET active_auras=? WHERE name=? AND deleted_utc IS NULL", (json.dumps(auras), r["name"]))
     dumps, errs = layer2.run_state(names, states, chars_db)
+    lap("gateway")
     wdb = layer1.Db(SCR)
     out, tagcount = {}, Counter()
     for r in imp:
@@ -355,6 +361,7 @@ def main():
             if "error" not in wpob:
                 wrows = weapon_check.weapon_rows(wpob, layer1.saved_state(wdb, r["name"]), wdb)
         out[bid] = {"name": r["name"], "ran": True, "rows": rows, "tags": btags, "weapon": wrows}
+    lap("compare+classify")
     (res / ("layer2_fair_auras.json" if a.auras else "layer2_fair.json")).write_text(json.dumps({"builds": out, "errors": errs}, indent=1), encoding="utf-8")
     ran = [b for b in out.values() if b["ran"]]
     fail = Counter(); tagged = Counter(); miss = Counter(); passed = 0

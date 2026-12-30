@@ -53,14 +53,14 @@ class Db:
 
     def stat_count(self, mod_id):
         if mod_id not in self._stats:
-            row = self.k.execute("SELECT " + "+".join(f"(StatsKey{i} IS NOT NULL)" for i in range(1, 9)) + " FROM Mods WHERE Id=?", (mod_id,)).fetchone()
-            self._stats[mod_id] = max(1, row[0] if row else 1)
+            row = accounting.mod_row(self.k, mod_id, [f"StatsKey{i}" for i in range(1, 9)])
+            self._stats[mod_id] = max(1, sum(x is not None for x in row) if row else 1)
         return self._stats[mod_id]
 
     def stat_names(self, mod_id):
         """The stat ids of a modifier in the order of its saved values (cached)."""
         if mod_id not in self._names:
-            row = self.k.execute("SELECT " + ",".join(f"StatsKey{i}" for i in range(1, 9)) + " FROM Mods WHERE Id=?", (mod_id,)).fetchone()
+            row = accounting.mod_row(self.k, mod_id, [f"StatsKey{i}" for i in range(1, 9)])
             keys = [k for k in (row or ()) if k is not None]
             self._names[mod_id] = [(self.k.execute("SELECT Id FROM Stats WHERE _row=?", (k,)).fetchone() or ("?",))[0] for k in keys]
         return self._names[mod_id]

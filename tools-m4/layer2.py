@@ -39,22 +39,27 @@ def derive_state(xml):
     return state
 
 
-def run_state(names, states, chars_db, area="1_1_2", chunk=14):
+def run_state(names, states, chars_db, area="1_1_2", chunk=14, workers=6):
     """parity-run (character-stats stage only matters; one hit sample) with PARITY_STATE_FILE."""
     sf = SCR / "states.json"
     sf.write_text(json.dumps(states), encoding="utf-8")
     env = {**os.environ, "Game_CHARACTERS_DB": str(chars_db), "Game_AUTH_DB": str(SCR / "data" / "auth.db"), "PARITY_STATE_FILE": str(sf)}
     dumps, errs = {}, []
-    for i in range(0, len(names), chunk):
-        grp = names[i:i + chunk]
+
+    def one(grp):
         p = subprocess.run([str(GATEWAY), "parity-run", "--area", area, "--taken-n", "1", *grp], cwd=PAR, env=env,
                            capture_output=True, text=True, timeout=1800)
-        for line in p.stdout.splitlines():
-            if line.startswith("{"):
-                d = json.loads(line)
-                if d.get("stage") == "character-stats": dumps[d["character"]] = d
-        if p.returncode != 0:
-            errs.append((grp, p.returncode, (p.stderr.strip().splitlines() or [""])[-1]))
+        return grp, p
+    # the chunks are independent Gateway processes (each pays the start-up cost): run them side by side, merged in chunk order
+    import concurrent.futures as cf
+    with cf.ThreadPoolExecutor(workers) as ex:
+        for grp, p in ex.map(one, [names[i:i + chunk] for i in range(0, len(names), chunk)]):
+            for line in p.stdout.splitlines():
+                if line.startswith("{"):
+                    d = json.loads(line)
+                    if d.get("stage") == "character-stats": dumps[d["character"]] = d
+            if p.returncode != 0:
+                errs.append((grp, p.returncode, (p.stderr.strip().splitlines() or [""])[-1]))
     return dumps, errs
 
 

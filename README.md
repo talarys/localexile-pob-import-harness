@@ -63,6 +63,9 @@ The Gateway must be built (`LocalExile/.claude/worktrees/parity`, Debug). A stat
 Slice run (one process, 40 builds) is the sequence above. A full run uses `tools-m4/`: `select.py` and `m4_import.py`
 for the batches, then `m4_l2.sh <n>` per batch, or `m5_run.py --sample N --tag m5/sample` for a random sample.
 Run folders go to `scratch/<run-name>` (git-ignored).
+`m5_run.py` prints a `TIMING` line per step (scratch, importer, layer 1, layer 2, weapon) and layer 2's log has its phases. One
+batch of 77 builds takes about 40 s with the PoB cache warm (layer 2's Gateway chunks run six at a time; the client DB's
+`Mods` table has no index, so lookups by Id go through `accounting.mod_row`, an in-memory index).
 
 ## Item accounting (tools-m4)
 `tools-m4/accounting.py`, called by `layer1.py` for every item: each exported modifier line of the PoB XML is reduced to a
