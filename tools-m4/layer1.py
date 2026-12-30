@@ -98,6 +98,10 @@ def parse_item(text):
             for n in re.findall(r"\d+(?:\.\d+)?", re.sub(r"\{[^}]*\}", "", l)):
                 nums[float(n)] += 1
         info["nums"] = nums
+        # r4: the two things that scale a saved roll into the exported line: the catalyst's quality (the server applies it when it
+        # reads the item) and the "N% increased Explicit Modifier magnitudes" line (Subsume the Source)
+        info["catq"] = sum(int(re.sub(r"\D", "", l) or 0) for l in body if l.startswith("CatalystQuality:"))
+        info["magn"] = sum(int(m.group(1)) for l in mods for m in [re.match(r"(\d+)% increased Explicit Modifier magnitudes", re.sub(r"\{[^}]*\}", "", l))] if m)
     return info
 
 
@@ -179,14 +183,46 @@ def saved_state(db, name):
 SCALES = (1, 100, 60, 1000, 10, 0.01, 1 / 60)
 
 
+def _explained(vals, avail, scales):
+    """r4: can the saved values be split into groups, each group's sum one exported line of the item (scaled by a unit
+    conversion f and the catalyst / explicit-magnitude factor g), every line used once?  (A line shown for a split roll, a
+    catalyst-boosted roll, a hybrid sharing a line with a plain affix.)  scales: (f, g) pairs."""
+    if not vals:
+        return True
+    if len(vals) > 10:
+        return True  # too many to split: the repeated-value rule alone decides
+    first, rest = vals[0], vals[1:]
+    for mask in range(1 << len(rest)):
+        grp = [first] + [v for i, v in enumerate(rest) if mask >> i & 1]
+        left = [v for i, v in enumerate(rest) if not mask >> i & 1]
+        tot = abs(sum(grp))
+        for f, g in scales:
+            r = 0.5 * len(grp) * g if g != 1 else 0  # each saved roll is rounded before the factor
+            for n in [n for n, c in avail.items() if c > 0]:
+                if abs(tot * g * f - n) <= 0.011 + r * f or abs(tot * g / f - n) <= 0.011 + r / f:
+                    avail[n] -= 1
+                    ok = _explained(left, avail, scales)
+                    avail[n] += 1
+                    if ok:
+                        return True
+    return False
+
+
 def stat_total_check(it, saved, db):
     """r3: the item's total of a stat against the exported lines. A stat saved by two or more modifiers (a plain affix and a
     hybrid) must be explained by the exported numbers: either the sum is a number of a line, or no value is saved more often than the
     exported lines show it (a crafted and a natural line show separately).  A double count (211% saved as 211 and 211 beside
-    one exported 211% line) is a value saved twice with one line.  Output: list of (stat, values, sum)."""
+    one exported 211% line) is a value saved twice with one line.  Output: list of (stat, values, sum).
+    r4: a repeated value is still explained when the saved values split into groups that each add up to one exported line (the
+    line of a split roll, the item's catalyst quality or its explicit-magnitude line scaling it); a stat whose modifiers all carry
+    1 (a counter or a flag: Grand Spectrum, Primordial Chain) or 0 is not a roll."""
     nums = Counter(it.get("nums") or {})
     if not nums:
         return []
+    mult = [1.0]
+    for pct in (it.get("catq") or 0, it.get("magn") or 0):
+        if pct:
+            mult += [(1 + pct / 100) * m for m in mult]
     per = {}
     for mod_id, vals in saved.get("statvals", []):
         for name, v in zip(db.stat_names(mod_id), vals):
@@ -195,6 +231,8 @@ def stat_total_check(it, saved, db):
     for name, vals in per.items():
         if len(vals) < 2 or name == "?" or name.startswith(("local_unique_hungry_loop", "local_has_X")):
             continue
+        if all(v == 0 for v in vals) or all(abs(v) == 1 for v in vals):
+            continue
         tot = sum(vals)
         if any(abs(abs(tot) * f - n) < 0.011 or abs(abs(tot) / f - n) < 0.011 for n in nums for f in SCALES):
             continue
@@ -202,6 +240,8 @@ def stat_total_check(it, saved, db):
         def shown(v):
             return sum(c for n, c in nums.items() if any(abs(abs(v) * f - n) < 0.011 or abs(abs(v) / f - n) < 0.011 for f in SCALES))
         if any(k >= 2 and shown(v) < k for v, k in Counter(vals).items()):
+            if _explained(vals, Counter(nums), [(f, m) for f in SCALES for m in mult]):
+                continue
             out.append((name, vals, tot))
     return out
 

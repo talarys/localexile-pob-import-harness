@@ -68,8 +68,16 @@ def close(a, b, rel=0.01, ab=1.0):
     return abs(a - b) <= max(ab, rel * max(abs(a), abs(b)))
 
 
+def _err(w, e):
+    """How far a saved item's numbers are from PoB's weapon: the sum of the relative differences of the four stats."""
+    return sum(abs(p - q) / max(1.0, abs(p)) for p, q in zip((w["physMin"], w["physMax"], w["attackRate"], w["critChance"]), e))
+
+
 def weapon_rows(pob, sv, db):
-    rows = []
+    """r4: a main hand and an off hand of one base (two Void Fangs, two Demon's Horns) are paired with the saved items as a
+    pair, the assignment (each saved item once) with the smallest total difference: pairing each slot alone could compare the
+    off hand with the main hand's item (its attack speed) and report a difference that is not there."""
+    rows, slots = [], []
     for slot in ("main", "off"):
         w = pob.get(slot)
         if not w or not w.get("base"):
@@ -80,21 +88,26 @@ def weapon_rows(pob, sv, db):
         if not cands:
             rows.append({"key": f"{slot}:item", "pob": w["base"], "saved": None, "status": "skipped", "item": w.get("name")})  # layer 1 reports a missing item
             continue
-        best = None
-        for x in cands:
-            e = expected(db, w["base"], x)
-            if e is None:
-                best = ("skipped", x, None)
-                break
-            err = abs(e[1] - w["physMax"]) / max(1, w["physMax"])
-            if best is None or err < best[0]:
-                best = (err, x, e)
-        if best[0] == "skipped":
+        exp = [(x, expected(db, w["base"], x)) for x in cands]
+        if any(e is None for _, e in exp):
             rows.append({"key": f"{slot}:all", "pob": w.get("name"), "saved": None, "status": "skipped"})
             continue
-        e = best[2]
+        slots.append((slot, w, exp))
+    best = None
+    def walk(i, used, pick, total):
+        nonlocal best
+        if i == len(slots):
+            if best is None or total < best[0]:
+                best = (total, list(pick))
+            return
+        _, w, exp = slots[i]
+        fresh = [(x, e) for x, e in exp if x["id"] not in used] or exp  # reuse only when the slot has no other saved item
+        for x, e in fresh:
+            walk(i + 1, used | {x["id"]}, pick + [(x, e)], total + _err(w, e))
+    walk(0, frozenset(), [], 0.0)
+    for (slot, w, _), (x, e) in zip(slots, best[1] if best else []):
         for key, p, sv_, rel, ab in (("PhysMin", w["physMin"], e[0], 0.01, 1.0), ("PhysMax", w["physMax"], e[1], 0.01, 1.0),
                                      ("AttackRate", w["attackRate"], e[2], 0.005, 0.011), ("CritChance", w["critChance"], e[3], 0.005, 0.011)):
             rows.append({"key": f"{slot}:{key}", "pob": p, "saved": sv_, "item": w.get("name"),
-                         "status": "match" if close(p, sv_, rel, ab) else ("pob-wording" if pob_wording(db, best[1]) else "mismatch")})
+                         "status": "match" if close(p, sv_, rel, ab) else ("pob-wording" if pob_wording(db, x) else "mismatch")})
     return rows

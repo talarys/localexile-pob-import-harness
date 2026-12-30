@@ -34,3 +34,7 @@ if not a.skip_l2:
     p3 = subprocess.run([sys.executable, "-I", str(HERE / "tools-m4/layer2.py"), "--tag", a.tag, "--expect"], env=env, capture_output=True, text=True)
     (res / "layer2.log").write_text(p3.stdout + p3.stderr, encoding="utf-8")
     print("layer2", p3.returncode, flush=True)
+    # r4: the weapon check as its own step (PoB's weapon numbers against the saved items), numbers from this run
+    p4 = subprocess.run([sys.executable, "-I", str(HERE / "tools-m4/weapon_step.py"), "--tag", a.tag], env=env, capture_output=True, text=True)
+    (res / "weapon.step.log").write_text(p4.stdout + p4.stderr, encoding="utf-8")
+    print("weapon", p4.returncode, p4.stdout.strip(), flush=True)
