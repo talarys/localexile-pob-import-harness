@@ -31,6 +31,7 @@ class Db:
         self.k = sqlite3.connect(f"file:{(root / 'data' / 'client.db').as_posix()}?mode=ro", uri=True)
         self.base = {}
         self._stats = {}
+        self._names = {}
         for row in self.k.execute("SELECT HASH32, Name FROM BaseItemTypes"):
             if row[0] is not None:
                 self.base[row[0] & 0xFFFFFFFF] = row[1]
@@ -51,6 +52,14 @@ class Db:
             row = self.k.execute("SELECT " + "+".join(f"(StatsKey{i} IS NOT NULL)" for i in range(1, 9)) + " FROM Mods WHERE Id=?", (mod_id,)).fetchone()
             self._stats[mod_id] = max(1, row[0] if row else 1)
         return self._stats[mod_id]
+
+    def stat_names(self, mod_id):
+        """The stat ids of a modifier in the order of its saved values (cached)."""
+        if mod_id not in self._names:
+            row = self.k.execute("SELECT " + ",".join(f"StatsKey{i}" for i in range(1, 9)) + " FROM Mods WHERE Id=?", (mod_id,)).fetchone()
+            keys = [k for k in (row or ()) if k is not None]
+            self._names[mod_id] = [(self.k.execute("SELECT Id FROM Stats WHERE _row=?", (k,)).fetchone() or ("?",))[0] for k in keys]
+        return self._names[mod_id]
 
     def name_of(self, t):
         return self.base.get(t & 0xFFFFFFFF, f"?type{t}")
@@ -83,6 +92,12 @@ def parse_item(text):
         mods = [l for l in body[imp[0] + 1:] if l.lower() not in MARKERS and not l.lower().startswith("foil unique")]
         info["mods"] = len(mods)
         info["implicits"] = imp[1]
+        # r3: every number the exported modifier lines show (the {tags} PoB puts in front are not numbers of the line)
+        nums = Counter()
+        for l in mods:
+            for n in re.findall(r"\d+(?:\.\d+)?", re.sub(r"\{[^}]*\}", "", l)):
+                nums[float(n)] += 1
+        info["nums"] = nums
     return info
 
 
@@ -148,7 +163,9 @@ def saved_state(db, name):
             d["mods"] = c.execute("SELECT count(*) FROM item_mods WHERE item=?", (r[0],)).fetchone()[0]
             # m7: a client modifier can carry several stat lines (Sublime Vision's one row has three), so the lines a saved item shows
             # are the stat count of each saved modifier, not the row count
-            d["lines"] = sum(db.stat_count(m[0]) for m in c.execute("SELECT mod FROM item_mods WHERE item=?", (r[0],)))
+            mrows = c.execute("SELECT mod, stat_values FROM item_mods WHERE item=?", (r[0],)).fetchall()
+            d["lines"] = sum(db.stat_count(m[0]) for m in mrows)
+            d["statvals"] = [(m[0], json.loads(m[1] or "[]")) for m in mrows]
             placed.append(d)
         elif r[2] == "socketed":
             socketed.append(d)
@@ -157,6 +174,36 @@ def saved_state(db, name):
             "asc": asc[0] if asc else None, "ascnodes": (set(json.loads(asc[1] or "[]")) if asc else set()) | set(json.loads(cs[5] or "[]")),
             "mast": dict(c.execute("SELECT node, effect FROM character_masteries WHERE save=?", (sid,)).fetchall()),
             "placed": placed, "socketed": socketed}
+
+
+SCALES = (1, 100, 60, 1000, 10, 0.01, 1 / 60)
+
+
+def stat_total_check(it, saved, db):
+    """r3: the item's total of a stat against the exported lines. A stat saved by two or more modifiers (a plain affix and a
+    hybrid) must be explained by the exported numbers: either the sum is a number of a line, or no value is saved more often than the
+    exported lines show it (a crafted and a natural line show separately).  A double count (211% saved as 211 and 211 beside
+    one exported 211% line) is a value saved twice with one line.  Output: list of (stat, values, sum)."""
+    nums = Counter(it.get("nums") or {})
+    if not nums:
+        return []
+    per = {}
+    for mod_id, vals in saved.get("statvals", []):
+        for name, v in zip(db.stat_names(mod_id), vals):
+            per.setdefault(name, []).append(v)
+    out = []
+    for name, vals in per.items():
+        if len(vals) < 2 or name == "?" or name.startswith(("local_unique_hungry_loop", "local_has_X")):
+            continue
+        tot = sum(vals)
+        if any(abs(abs(tot) * f - n) < 0.011 or abs(abs(tot) / f - n) < 0.011 for n in nums for f in SCALES):
+            continue
+        # the double-count signature: one value saved more often than the exported lines show it
+        def shown(v):
+            return sum(c for n, c in nums.items() if any(abs(abs(v) * f - n) < 0.011 or abs(abs(v) / f - n) < 0.011 for f in SCALES))
+        if any(k >= 2 and shown(v) < k for v, k in Counter(vals).items()):
+            out.append((name, vals, tot))
+    return out
 
 
 def mentioned(warnings, *tokens):
@@ -232,6 +279,9 @@ def diff_build(pob, sv, warnings, db):
                     - abs(it["mods"] - x.get("lines", x.get("mods", it["mods"]))) * 0.5)  # m7: compare with the stat lines, and weigh them (jewels share bases)
         s = max(cands, key=score)
         pool.remove(s)
+        for name, vals, tot in stat_total_check(it, s, db):
+            add("item-stat-total", f"{slot}: {it['name']} ({it['base']}) {name}", f"line numbers {sorted(it['nums'])[:12]}",
+                f"saved {vals} total {tot}", False)
         if it["rarity"][0] != "NMRU"[s["rarity"]]:
             add("item-rarity", f"{slot}: {it['base']}", it["rarity"], "NMRU"[s["rarity"]], None, toks)
         if it["quality"] != s["quality"]:

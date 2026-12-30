@@ -1,0 +1,88 @@
+"""r3 weapon check (layer 2): the equipped weapon's local physical damage, attack rate and critical strike chance in PoB
+(tools/pob-weapon, PoB's weaponData1/2, built from the item's rolled modifiers and quality) against what the saved item's
+own modifiers give: the base type's numbers (client.db WeaponTypes) with the saved modifiers' local stats applied.
+
+The server's `character-stats` reports a main hand physical range (main_hand_minimum/maximum_physical_damage), but it is
+the whole hit's base with the global increases in it (4514-8450 against PoB's item 489-832 for a Void Axe), and the critical
+strike chance includes the global increases too; only the attack duration (main_hand_base_weapon_attack_duration_ms) is the
+item's own. So the comparison is PoB's item value against the saved item's rolled mods, with a neutral PoB value: a saved
+modifier counted twice (211% saved as 422%) shows as a physical damage far above PoB's.
+  rows: {key, pob, saved, status}; status match / mismatch / skipped (a stat the check does not model)."""
+import json, subprocess
+from pathlib import Path
+import layer1
+
+HERE = Path(__file__).resolve().parent.parent
+SKIP = ("local_weapon_crit_chance_is", "local_weapon_no_physical_damage", "per_3_levels", "physical_damage_+%_per_250_evasion",
+        "per_socketed", "per_8%_quality", "per_4%_quality", "_vs_ignited_enemies", "local_unique_jewel", "local_attack_speed_+%_per",
+        "ring_attack_speed_+%_final")
+
+
+def base_numbers(db, base):
+    r = db.k.execute("SELECT w.Critical, w.Speed, w.DamageMin, w.DamageMax FROM WeaponTypes w JOIN BaseItemTypes b ON b._row=w.BaseItemTypesKey "
+                     "WHERE b.Name=? LIMIT 1", (base,)).fetchone()
+    return r
+
+
+def expected(db, base, item):
+    """(physMin, physMax, attackRate, crit) the saved item should have in PoB, or None when the check does not model a stat."""
+    b = base_numbers(db, base)
+    if not b:
+        return None
+    crit, speed, dmin, dmax = b
+    s = {}
+    for mod_id, vals in item.get("statvals", []):
+        for n, v in zip(db.stat_names(mod_id), vals):
+            if any(k in n for k in SKIP):
+                return None
+            s[n] = s.get(n, 0) + v
+    quality = 0 if s.get("local_quality_does_not_increase_physical_damage") else item["quality"]
+    inc = s.get("local_physical_damage_+%", 0)  # PoB: the increases add up, the quality multiplies
+    pmin = round((dmin + s.get("local_minimum_added_physical_damage", 0)) * (1 + inc / 100) * (1 + quality / 100))
+    pmax = round((dmax + s.get("local_maximum_added_physical_damage", 0)) * (1 + inc / 100) * (1 + quality / 100))
+    rate = round(1000 / speed * (1 + s.get("local_attack_speed_+%", 0) / 100), 2)
+    c = round((crit + s.get("local_critical_strike_chance", 0)) * (1 + s.get("local_critical_strike_chance_+%", 0) / 100) / 100, 2)
+    return pmin, pmax, rate, c
+
+
+def pob_weapons(xml, out, pobexe, pobdir, support):
+    if not (out.exists() and out.stat().st_mtime > xml.stat().st_mtime):
+        p = subprocess.run([str(pobexe), "--pob", str(pobdir), "--build", str(xml), "--out", str(out), "--scripts",
+                            str(HERE / "tools" / "pob-weapon"), "--support", str(support)], capture_output=True, text=True, timeout=600)
+        if p.returncode != 0 or not out.exists():
+            return {"error": (p.stderr or p.stdout)[-300:]}
+    return json.loads(out.read_text(encoding="utf-8"))
+
+
+def close(a, b, rel=0.01, ab=1.0):
+    return abs(a - b) <= max(ab, rel * max(abs(a), abs(b)))
+
+
+def weapon_rows(pob, sv, db):
+    rows = []
+    for slot in ("main", "off"):
+        w = pob.get(slot)
+        if not w or not w.get("base"):
+            continue
+        cands = [x for x in (sv or {}).get("placed", []) if x["name"] == w["base"]]
+        if not cands:
+            rows.append({"key": f"{slot}:item", "pob": w["base"], "saved": None, "status": "mismatch", "item": w.get("name")})
+            continue
+        best = None
+        for x in cands:
+            e = expected(db, w["base"], x)
+            if e is None:
+                best = ("skipped", x, None)
+                break
+            err = abs(e[1] - w["physMax"]) / max(1, w["physMax"])
+            if best is None or err < best[0]:
+                best = (err, x, e)
+        if best[0] == "skipped":
+            rows.append({"key": f"{slot}:all", "pob": w.get("name"), "saved": None, "status": "skipped"})
+            continue
+        e = best[2]
+        for key, p, sv_, rel, ab in (("PhysMin", w["physMin"], e[0], 0.01, 1.0), ("PhysMax", w["physMax"], e[1], 0.01, 1.0),
+                                     ("AttackRate", w["attackRate"], e[2], 0.005, 0.011), ("CritChance", w["critChance"], e[3], 0.005, 0.011)):
+            rows.append({"key": f"{slot}:{key}", "pob": p, "saved": sv_, "item": w.get("name"),
+                         "status": "match" if close(p, sv_, rel, ab) else "mismatch"})
+    return rows

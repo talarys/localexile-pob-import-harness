@@ -22,7 +22,7 @@ HERE = Path(__file__).resolve().parent.parent
 import os as _os
 SCR = Path(_os.environ.get("M4_SCRATCH", str(HERE / "scratch")))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import layer1, layer2  # noqa: E402
+import layer1, layer2, weapon_check  # noqa: E402
 
 PAR, GATEWAY, compare, MAPPING = layer2.PAR, layer2.GATEWAY, layer2.compare, dict(layer2.MAPPING)
 POBDIR = HERE.parent / "evryBuild-app"
@@ -280,6 +280,10 @@ def main():
         jobs.append((bid, px / f"{bid}.xml", po / f"{bid}.json"))
     with cf.ThreadPoolExecutor(6) as ex:
         pobs = {b: p for (b, _, _), p in zip(jobs, ex.map(lambda j: pob_calc(j[1], j[2]), jobs))}
+    sup = PAR / "tests" / "parity" / "pob" / "support"
+    with cf.ThreadPoolExecutor(6) as ex:  # r3: the weapon check's PoB side
+        wpobs = dict(zip([b for b, _, _ in jobs], ex.map(
+            lambda j: weapon_check.pob_weapons(j[1], po / f"{j[0]}.weapon.json", POBEXE, POBDIR, sup), jobs)))
     states = {r["name"]: server_state(r["xml"], a.keep_flasks) for r in imp}
     states = {k: v for k, v in states.items() if v}
     chars_db = SCR / "data" / "characters.db"
@@ -292,6 +296,7 @@ def main():
                 auras = enabled_gem_ids(r["xml"])
                 dst.execute("UPDATE character_saves SET active_auras=? WHERE name=? AND deleted_utc IS NULL", (json.dumps(auras), r["name"]))
     dumps, errs = layer2.run_state(names, states, chars_db)
+    wdb = layer1.Db(SCR)
     out, tagcount = {}, Counter()
     for r in imp:
         bid = Path(r["xml"]).stem
@@ -344,7 +349,12 @@ def main():
                     tagcount[t[0]] += 1
             rows.append(row)
         btags = ["mageblood-onslaught: server given Onslaught (R6, offline builds no Mageblood buffs)"] if mageblood_silver(r["xml"]) else []
-        out[bid] = {"name": r["name"], "ran": True, "rows": rows, "tags": btags}
+        wrows = []
+        if "phase1" in pb:  # r3: the weapon check (weapon_check.py); reported apart, not part of the pass count
+            wpob = wpobs[bid]
+            if "error" not in wpob:
+                wrows = weapon_check.weapon_rows(wpob, layer1.saved_state(wdb, r["name"]), wdb)
+        out[bid] = {"name": r["name"], "ran": True, "rows": rows, "tags": btags, "weapon": wrows}
     (res / ("layer2_fair_auras.json" if a.auras else "layer2_fair.json")).write_text(json.dumps({"builds": out, "errors": errs}, indent=1), encoding="utf-8")
     ran = [b for b in out.values() if b["ran"]]
     fail = Counter(); tagged = Counter(); miss = Counter(); passed = 0
@@ -357,6 +367,11 @@ def main():
                 (tagged if "tag" in r else fail)[r["key"]] += 1
             elif r["status"] == "missing":
                 miss[r["key"]] += 1
+    wbad = {bid: [r for r in b.get("weapon", []) if r["status"] == "mismatch"] for bid, b in out.items() if b["ran"]}
+    wbad = {k: v for k, v in wbad.items() if v}
+    print("WEAPON: builds with a weapon mismatch", len(wbad), "of", len(ran), "(not part of the pass count)")
+    for bid, v in wbad.items():
+        print("  weapon", bid, "; ".join(f'{r["key"]} {r["item"]} pob {r["pob"]} saved {r["saved"]}' for r in v))
     print("ran", len(ran), "of", len(out), "errors", errs)
     print("untagged mismatches per stat:", dict(fail.most_common()))
     print("tagged:", dict(tagcount), " missing:", dict(miss))
