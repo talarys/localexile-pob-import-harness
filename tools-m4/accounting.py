@@ -11,7 +11,7 @@ Independent of the importer: no resolver code is used, only the client's data.
 
   python -I tools-m4/accounting.py --tag m15/b00        (after layer1; reads import.json, writes accounting.json)
 """
-import json, math, re, sqlite3
+import json, re
 from collections import Counter, defaultdict
 from pathlib import Path
 
