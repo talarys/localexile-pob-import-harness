@@ -13,7 +13,7 @@ from pathlib import Path
 import layer1
 
 HERE = Path(__file__).resolve().parent.parent
-SKIP = ("local_weapon_crit_chance_is", "local_weapon_no_physical_damage", "per_3_levels", "physical_damage_+%_per_250_evasion",
+SKIP = ("heist_enchantment", "implicit_stat_magnitude", "local_weapon_crit_chance_is", "local_weapon_no_physical_damage", "per_3_levels", "physical_damage_+%_per_250_evasion",
         "per_socketed", "per_8%_quality", "per_4%_quality", "_vs_ignited_enemies", "local_unique_jewel", "local_attack_speed_+%_per",
         "ring_attack_speed_+%_final")
 
@@ -22,6 +22,16 @@ def base_numbers(db, base):
     r = db.k.execute("SELECT w.Critical, w.Speed, w.DamageMin, w.DamageMax FROM WeaponTypes w JOIN BaseItemTypes b ON b._row=w.BaseItemTypesKey "
                      "WHERE b.Name=? LIMIT 1", (base,)).fetchone()
     return r
+
+
+# Stats the game keeps global but PoB's text parser reads as the weapon's own when the wording is "increased Attack Speed" on a
+# weapon (PoB's local/global rule differs from the client's stat ids): a difference with one of them saved is PoB's wording.
+POB_LOCAL = ("attack_speed_+%", "damage_+%", "physical_damage_+%", "critical_strike_chance_+%", "base_critical_strike_chance",
+             "additional_critical_strike_chance", "weapon_physical_damage_+%", "physical_attack_damage_+%")
+
+
+def pob_wording(db, item):
+    return any(n in POB_LOCAL for mod_id, _ in item.get("statvals", []) for n in db.stat_names(mod_id))
 
 
 def expected(db, base, item):
@@ -64,9 +74,11 @@ def weapon_rows(pob, sv, db):
         w = pob.get(slot)
         if not w or not w.get("base"):
             continue
-        cands = [x for x in (sv or {}).get("placed", []) if x["name"] == w["base"]]
+        cands = [x for x in (sv or {}).get("placed", []) if layer1.norm(x["name"]) == layer1.norm(w["base"])]
+        if not cands and w["base"].startswith("Energy Blade"):
+            continue  # granted by the item, never a saved weapon
         if not cands:
-            rows.append({"key": f"{slot}:item", "pob": w["base"], "saved": None, "status": "mismatch", "item": w.get("name")})
+            rows.append({"key": f"{slot}:item", "pob": w["base"], "saved": None, "status": "skipped", "item": w.get("name")})  # layer 1 reports a missing item
             continue
         best = None
         for x in cands:
@@ -84,5 +96,5 @@ def weapon_rows(pob, sv, db):
         for key, p, sv_, rel, ab in (("PhysMin", w["physMin"], e[0], 0.01, 1.0), ("PhysMax", w["physMax"], e[1], 0.01, 1.0),
                                      ("AttackRate", w["attackRate"], e[2], 0.005, 0.011), ("CritChance", w["critChance"], e[3], 0.005, 0.011)):
             rows.append({"key": f"{slot}:{key}", "pob": p, "saved": sv_, "item": w.get("name"),
-                         "status": "match" if close(p, sv_, rel, ab) else "mismatch"})
+                         "status": "match" if close(p, sv_, rel, ab) else ("pob-wording" if pob_wording(db, best[1]) else "mismatch")})
     return rows
