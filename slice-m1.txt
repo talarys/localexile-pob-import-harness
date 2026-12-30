@@ -1,0 +1,41 @@
+# path (rel to corpus-public/poe1)	id	class	ascendancy	level	mainSkill	kind
+allflame/2026-09-27/builds/1cc1d564c26c.xml	1cc1d564c26c	Scion	Ascendant	100	Flame Dash	
+allflame/2026-09-27/builds/2dd46a426d31.xml	2dd46a426d31	Shadow	Assassin	100	Ice Trap	
+allflame/2026-09-27/builds/625f963a5a54.xml	625f963a5a54	Marauder	Berserker	100	Earthshatter	
+allflame/2026-09-27/builds/d4d3e0950d1b.xml	d4d3e0950d1b	Duelist	Champion	100	Forbidden Rite	
+allflame/2026-09-27/builds/268ec6d55495.xml	268ec6d55495	Marauder	Chieftain	100	Righteous Fire	
+allflame/2026-09-27/builds/a7840431a120.xml	a7840431a120	Ranger	Deadeye	100	Tornado Shot	
+allflame/2026-09-27/builds/d7b669feb603.xml	d7b669feb603	Witch	Elementalist	100	Vaal Reap	
+allflame/2026-09-27/builds/d75567c2b11e.xml	d75567c2b11e	Duelist	Gladiator	100	Dual Strike of Ambidexterity	
+allflame/2026-09-27/builds/a6a462e29013.xml	a6a462e29013	Templar	Guardian	100	Vaal Absolution	
+allflame/2026-09-27/builds/c1dabcdd9011.xml	c1dabcdd9011	Templar	Hierophant	100	Spark of the Nova	
+allflame/2026-09-27/builds/7d78e753d917.xml	7d78e753d917	Templar	Inquisitor	100	Lightning Tendrils of Escalation	
+allflame/2026-09-27/builds/17ea2db30f05.xml	17ea2db30f05	Marauder	Juggernaut	100	Cyclone of Tumult	
+allflame/2026-09-27/builds/bf1d628864bd.xml	bf1d628864bd	Scion	Luminary	100	Animate Guardian	minion
+allflame/2026-09-27/builds/c7f8f0308d07.xml	c7f8f0308d07	Witch	Necromancer	100	Desecrate	
+allflame/2026-09-27/builds/09f809ff6457.xml	09f809ff6457	Witch	Occultist	100	Winter Orb	
+allflame/2026-09-27/builds/8ce4e49f0c29.xml	8ce4e49f0c29	Ranger	Pathfinder	100	Toxic Rain	
+allflame/2026-09-27/builds/42b78511cccc.xml	42b78511cccc	Scion	Reliquarian	100	Vaal Smite	
+allflame/2026-09-27/builds/4e56f3fee5b1.xml	4e56f3fee5b1	Shadow	Saboteur	100	Blade Blast of Unloading	
+allflame/2026-09-27/builds/0907712b0346.xml	0907712b0346	Duelist	Slayer	100	Cyclone	
+allflame/2026-09-27/builds/e0fa2a0e1774.xml	e0fa2a0e1774	Shadow	Trickster	100	Flicker Strike	
+covens/day-1/builds/66c69859244c.xml	66c69859244c	Scion	Ascendant	93	Leap Slam	
+covens/day-1/builds/f5d8f588bf0b.xml	f5d8f588bf0b	Shadow	Assassin	97	Icicle Mine of Fanning	
+covens/day-1/builds/12d5165c6fcd.xml	12d5165c6fcd	Marauder	Berserker	93	Earthshatter	
+covens/day-1/builds/d384eb71f359.xml	d384eb71f359	Duelist	Champion	90	Lacerate of Butchering	
+covens/day-1/builds/fb7d93596552.xml	fb7d93596552	Marauder	Chieftain	96	Righteous Fire	
+covens/day-1/builds/c8966271a08a.xml	c8966271a08a	Ranger	Deadeye	95	Vaal Venom Gyre	
+covens/day-1/builds/20820157b5c0.xml	20820157b5c0	Witch	Elementalist	95	Corrupting Fever	
+covens/day-1/builds/e81fb55be769.xml	e81fb55be769	Duelist	Gladiator	95	Lacerate of Haemorrhage	
+covens/day-1/builds/c57421ea31d3.xml	c57421ea31d3	Templar	Guardian	93	Static Strike	
+covens/day-1/builds/c1f4b21bd99e.xml	c1f4b21bd99e	Templar	Hierophant	95	Lightning Tendrils of Eccentricity	
+covens/day-1/builds/898acb9a4062.xml	898acb9a4062	Templar	Inquisitor	95	Penance Brand of Dissipation	
+covens/day-1/builds/c689df40fbfe.xml	c689df40fbfe	Marauder	Juggernaut	94	Reave of Refraction	
+covens/day-1/builds/4d65282ec25a.xml	4d65282ec25a	Scion	Luminary	95	Smite	
+covens/day-1/builds/71217ee6b971.xml	71217ee6b971	Witch	Necromancer	95	Animate Guardian	minion
+covens/day-1/builds/ca99f9867157.xml	ca99f9867157	Witch	Occultist	90	Essence Drain	
+covens/day-1/builds/7a35a72c7c24.xml	7a35a72c7c24	Ranger	Pathfinder	94	Poisonous Concoction of Bouncing	
+covens/day-1/builds/70b52261bd4b.xml	70b52261bd4b	Scion	Reliquarian	93	Exsanguinate	
+covens/day-1/builds/56cfad613ccb.xml	56cfad613ccb	Shadow	Saboteur	92	Fire Trap of Blasting	
+covens/day-1/builds/19eb5d325f7e.xml	19eb5d325f7e	Duelist	Slayer	96	Static Strike of Gathering Lightning	
+covens/day-1/builds/02d72bc6a712.xml	02d72bc6a712	Shadow	Trickster	92	Power Siphon	

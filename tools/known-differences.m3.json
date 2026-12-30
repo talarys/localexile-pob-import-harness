@@ -1,0 +1,397 @@
+{
+ "_about": "Classes of layer-2 differences that are not importer faults. Used by `layer2.py --expect`. A row (build, stat) that is a mismatch is tagged with the first class whose entry names the stat and whose detectors all hold. Detectors: nodes (any allocated tree node id), item_regex (any item text), gems (regex on the name or id of an enabled gem of an enabled group; gem_from_item, gem_aura, gem_global2 narrow it), pob_lt (PoB's own value of a stat below a number), direction (pob-higher / server-higher, server minus PoB). A tag excuses only the stats it names. kitava-scaled needs PoB run with resistancePenalty 0 to match the server on that stat. Tagged rows are listed but not counted as failures. Every entry carries its reason.",
+ "pob-config": [
+  {
+   "id": "revenge-of-the-hunted",
+   "stats": [
+    "SpellSuppressionChance"
+   ],
+   "nodes": [
+    53114
+   ],
+   "reason": "+10% suppression while on Full Life: PoB assumes it only with its full-life condition, the offline server stands at full life"
+  },
+  {
+   "id": "recently-block",
+   "stats": [
+    "BlockChance",
+    "SpellBlockChance"
+   ],
+   "nodes": [
+    30919,
+    39728
+   ],
+   "reason": "Ascendant Guardian / Bastion of Hope block 'if you've attacked/cast recently': PoB assumes the condition, the offline server does not"
+  },
+  {
+   "id": "stationary-anoint",
+   "stats": [
+    "Armour"
+   ],
+   "item_regex": [
+    "Allocates Inexorable"
+   ],
+   "reason": "50% increased Armour while stationary: the offline server character stands still, PoB's default does not"
+  }
+ ],
+ "kitava-60": {
+  "stats": [
+   "FireResist",
+   "ColdResist",
+   "LightningResist",
+   "ChaosResist"
+  ],
+  "diff": 60,
+  "cap": 75,
+  "reason": "PoB defaults to the Act 10 penalty (-60); the importer writes no Kitava quest flags, so the server has none (importer, cause C3). Listed, not counted"
+ },
+ "server-rule": [
+  {
+   "id": "hierophant-extra-es",
+   "stats": [
+    "EnergyShield"
+   ],
+   "nodes": [
+    29026
+   ],
+   "reason": "Sanctuary of Thought: the server adds 20% of final maximum mana as base ES, PoB 20% of base mana (cause C8)"
+  },
+  {
+   "id": "dissolution-double-life",
+   "stats": [
+    "Life"
+   ],
+   "item_regex": [
+    "Dissolution of the Flesh"
+   ],
+   "reason": "Dissolution of the Flesh 'more Life' counted twice by the server (cause C9)"
+  },
+  {
+   "id": "saffells-frame-block",
+   "stats": [
+    "BlockChance"
+   ],
+   "item_regex": [
+    "Saffell's Frame"
+   ],
+   "reason": "Cannot Block Attack Damage: the server still shows the block chance in its panel (cause C11)"
+  },
+  {
+   "id": "soulcord-charges",
+   "stats": [
+    "Evasion",
+    "MovementSpeedMod"
+   ],
+   "reason": "Soulcord's Resonating Shrine (+1 maximum charges) is not in the server's charge limits, so one frenzy charge is missing (10% evasion, 5% movement speed per charge) (R7)",
+   "item_regex": [
+    "Resonating Shrine Buff while affected by no Flasks"
+   ],
+   "direction": "pob-higher"
+  }
+ ],
+ "kitava-scaled": {
+  "stats": [
+   "FireResist",
+   "ColdResist",
+   "LightningResist",
+   "ChaosResist",
+   "LifeRegenRecovery"
+  ],
+  "reason": "Kitava's penalty scaled by 'less'/'reduced' resistance (Tempered by War, The Annihilating Light) or carried into regeneration (Fire Mastery): PoB run with the penalty 0 matches the server (cause R5)"
+ },
+ "pob-skill-buffs": [
+  {
+   "id": "golems",
+   "stats": [
+    "LifeRegenRecovery",
+    "ManaRegenRecovery",
+    "Armour",
+    "Evasion",
+    "EnergyShield",
+    "ChaosResist"
+   ],
+   "reason": "Summon X Golem buffs (regen, mana regen, defences, chaos resistance) are counted by PoB as running; the offline character has no golem (R3)",
+   "gems": [
+    "Summon .*Golem"
+   ],
+   "direction": "pob-higher"
+  },
+  {
+   "id": "arcane-surge",
+   "stats": [
+    "ManaRegenRecovery"
+   ],
+   "reason": "Arcane Surge: PoB counts its +30% mana regeneration as active, the offline character has not cast (R3)",
+   "gems": [
+    "Arcane Surge"
+   ],
+   "direction": "pob-higher"
+  },
+  {
+   "id": "molten-shell",
+   "stats": [
+    "Armour"
+   ],
+   "reason": "Vaal Molten Shell (enableGlobal2): PoB counts the Molten Shell armour buff as running (R3)",
+   "gems": [
+    "Vaal Molten Shell"
+   ],
+   "direction": "pob-higher"
+  },
+  {
+   "id": "warcry-buffs",
+   "stats": [
+    "Armour",
+    "LifeRegenRecovery"
+   ],
+   "reason": "Warcry buffs (Seismic Cry more Armour, Enduring Cry regeneration): PoB counts them as running (R3)",
+   "gems": [
+    "Enduring Cry|Seismic Cry|General's Cry|Rallying Cry|Intimidating Cry|Infernal Cry|Ancestral Cry|Battlemage's Cry"
+   ],
+   "direction": "pob-higher"
+  },
+  {
+   "id": "bone-offering",
+   "stats": [
+    "BlockChance",
+    "SpellBlockChance",
+    "ManaRegenRecovery"
+   ],
+   "reason": "Bone Offering's block bonus (and the mana regeneration per block it feeds): PoB counts the offering as running (R3)",
+   "gems": [
+    "Bone Offering"
+   ],
+   "direction": "pob-higher"
+  },
+  {
+   "id": "flicker-strike",
+   "stats": [
+    "MovementSpeedMod"
+   ],
+   "reason": "Flicker Strike's +20% movement speed: PoB counts the buff as active (R3)",
+   "gems": [
+    "Flicker Strike"
+   ],
+   "direction": "pob-higher"
+  },
+  {
+   "id": "vaal-impurity",
+   "stats": [
+    "LightningResist",
+    "ColdResist",
+    "FireResist"
+   ],
+   "reason": "Vaal Impurity of X: PoB counts the +max resistance buff as active (R3)",
+   "gems": [
+    "Vaal Impurity of"
+   ],
+   "direction": "pob-higher"
+  },
+  {
+   "id": "rejuvenation-totem",
+   "stats": [
+    "LifeRegenRecovery",
+    "ManaRegenRecovery"
+   ],
+   "reason": "Vaal Rejuvenation Totem: PoB counts the totem's regeneration as active (R3, totems)",
+   "gems": [
+    "Rejuvenation Totem"
+   ],
+   "direction": "pob-higher"
+  },
+  {
+   "id": "guardians-blessing",
+   "stats": [
+    "MovementSpeedMod"
+   ],
+   "reason": "Guardian's Blessing: the Animated Guardian's aura (Haste) is counted by PoB, the offline character has no guardian (R3)",
+   "gems": [
+    "Guardian's Blessing"
+   ],
+   "direction": "pob-higher"
+  },
+  {
+   "id": "exposure-recently",
+   "stats": [
+    "ManaRegenRecovery"
+   ],
+   "reason": "Mastermind of Discord: 1% mana regeneration if you inflicted Exposure recently; PoB assumes it, the offline character has not (R3)",
+   "nodes": [
+    61259
+   ],
+   "direction": "pob-higher"
+  }
+ ],
+ "server-requirements": [
+  {
+   "id": "item-requirement-reduction",
+   "stats": [
+    "Str",
+    "Dex",
+    "Int",
+    "Life",
+    "Mana",
+    "EnergyShield",
+    "Armour",
+    "Evasion",
+    "FireResist",
+    "ColdResist",
+    "LightningResist",
+    "ChaosResist",
+    "BlockChance",
+    "SpellBlockChance",
+    "MovementSpeedMod",
+    "LifeRegenRecovery",
+    "ManaRegenRecovery",
+    "LifeUnreserved",
+    "ManaUnreserved"
+   ],
+   "reason": "An item's 'reduced Attribute Requirements' is ignored by the server (Progression.cs:2150-2152), so a gem over its unreduced requirement switches its item off and the lost attributes cascade (R1) - builds confirmed by dropping the over-requirement gems (results/m3/residuals.md R1)",
+   "item_regex": [
+    "Replica Dragonfang's Flight",
+    "Atziri's Foible",
+    "reduced Attribute Requirements"
+   ],
+   "builds": [
+    "4e56",
+    "70b5",
+    "c1da"
+   ]
+  }
+ ],
+ "reservation-server": [
+  {
+   "id": "autoexertion-warcries",
+   "stats": [
+    "ManaUnreserved",
+    "LifeUnreserved"
+   ],
+   "reason": "Warcries with Autoexertion are a remembered trigger (module data Game.CooldownTriggers) the offline character-stats path never restores; PoB reserves for them",
+   "gems": [
+    "Autoexertion"
+   ],
+   "direction": "server-higher"
+  },
+  {
+   "id": "item-granted-auras",
+   "stats": [
+    "ManaUnreserved",
+    "LifeUnreserved"
+   ],
+   "reason": "An aura granted by an item (Herald of the Breach, Envy): the server restores only socketed gems",
+   "gems": [
+    ".*"
+   ],
+   "gem_from_item": true,
+   "gem_aura": true,
+   "direction": "server-higher"
+  },
+  {
+   "id": "mines",
+   "stats": [
+    "ManaUnreserved",
+    "LifeUnreserved"
+   ],
+   "reason": "Mines reserve per placed mine; offline none are placed, PoB counts one",
+   "gems": [
+    "Mines?\\b",
+    "Minefield"
+   ],
+   "direction": "server-higher"
+  },
+  {
+   "id": "over-pool-mana",
+   "stats": [
+    "ManaUnreserved"
+   ],
+   "reason": "PoB's build reserves more mana than it has (ManaUnreserved below 0); the server refuses the aura that does not fit",
+   "pob_lt": {
+    "ManaUnreserved": 0
+   }
+  },
+  {
+   "id": "over-pool-mana-tempest-shield",
+   "stats": [
+    "SpellBlockChance"
+   ],
+   "reason": "The aura the server refused for lack of mana (Tempest Shield) is missing its spell block",
+   "pob_lt": {
+    "ManaUnreserved": 0
+   },
+   "gems": [
+    "Tempest Shield"
+   ],
+   "direction": "pob-higher"
+  },
+  {
+   "id": "over-pool-mana-grace",
+   "stats": [
+    "Evasion"
+   ],
+   "reason": "The aura the server refused for lack of mana (Grace) is missing its evasion",
+   "pob_lt": {
+    "ManaUnreserved": 0
+   },
+   "gems": [
+    "Grace"
+   ],
+   "direction": "pob-higher"
+  },
+  {
+   "id": "over-pool-life",
+   "stats": [
+    "LifeUnreserved"
+   ],
+   "reason": "PoB's build reserves more life than it has; the server refuses the aura that does not fit",
+   "pob_lt": {
+    "LifeUnreserved": 0
+   }
+  }
+ ],
+ "aura_families": [
+  "PurityOfElements",
+  "PurityOfFire",
+  "PurityOfIce",
+  "PurityOfLightning",
+  "Clarity",
+  "Vitality",
+  "Precision",
+  "Haste",
+  "Determination",
+  "Grace",
+  "Discipline",
+  "Anger",
+  "Hatred",
+  "Wrath",
+  "Zealotry",
+  "Malevolence",
+  "Envy",
+  "Pride",
+  "TemporalChains",
+  "ElementalWeakness",
+  "Flammability",
+  "Frostbite",
+  "Conductivity",
+  "Enfeeble",
+  "Vulnerability",
+  "Punishment",
+  "Despair",
+  "ArcticArmour",
+  "TempestShield",
+  "ManaInfusedStaff",
+  "Spellslinger",
+  "HeraldOfAsh",
+  "HeraldOfIce",
+  "HeraldOfThunder",
+  "HeraldOfPurity",
+  "HeraldOfAgony",
+  "HeraldOfTheBreach",
+  "SummonSkitterbots",
+  "TemporalRift",
+  "CatAspect",
+  "AspectOfTheAvian",
+  "AspectOfTheSpider",
+  "AspectOfTheCrab",
+  "AspectOfTheCat"
+ ]
+}

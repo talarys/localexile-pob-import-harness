@@ -1,0 +1,1389 @@
+{
+ "_about": "Classes of layer-2 differences that are not importer faults. Used by `layer2.py --expect`. A row (build, stat) that is a mismatch is tagged with the first class whose entry names the stat and whose detectors all hold. Detectors: nodes (any allocated tree node id), item_regex (any item text), gems (regex on the name or id of an enabled gem of an enabled group; gem_from_item, gem_aura, gem_global2 narrow it), pob_lt (PoB's own value of a stat below a number), direction (pob-higher / server-higher, server minus PoB). A tag excuses only the stats it names. kitava-scaled needs PoB run with resistancePenalty 0 to match the server on that stat. Tagged rows are listed but not counted as failures. Every entry carries its reason.",
+ "pob-config": [
+  {
+   "id": "revenge-of-the-hunted",
+   "stats": [
+    "SpellSuppressionChance"
+   ],
+   "nodes": [
+    53114
+   ],
+   "reason": "+10% suppression while on Full Life: PoB assumes it only with its full-life condition, the offline server stands at full life"
+  },
+  {
+   "id": "recently-block",
+   "stats": [
+    "BlockChance",
+    "SpellBlockChance"
+   ],
+   "nodes": [
+    30919,
+    39728
+   ],
+   "reason": "Ascendant Guardian / Bastion of Hope block 'if you've attacked/cast recently': PoB assumes the condition, the offline server does not"
+  },
+  {
+   "id": "stationary-anoint",
+   "stats": [
+    "Armour"
+   ],
+   "item_regex": [
+    "Allocates Inexorable"
+   ],
+   "reason": "50% increased Armour while stationary: the offline server character stands still, PoB's default does not"
+  },
+  {
+   "id": "detonated-mine-recently",
+   "stats": [
+    "LifeRegenRecovery"
+   ],
+   "mastery_effects": [
+    6510
+   ],
+   "direction": "pob-higher",
+   "reason": "Mine Mastery 'Regenerate 2.5% of Life per second if you've Detonated a Mine Recently': PoB sets the condition whenever the main skill is a mine (CalcPerform.lua:280-282); the offline character has detonated nothing (triage6 02d7)"
+  },
+  {
+   "id": "summoned-totems",
+   "stats": [
+    "LifeRegenRecovery",
+    "ManaRegenRecovery"
+   ],
+   "nodes": [
+    34434
+   ],
+   "direction": "pob-higher",
+   "reason": "Hierophant Ritual of Awakening: 1% life and 0.5% mana regeneration per summoned totem; PoB counts the build's totems as summoned, the offline character has none"
+  },
+  {
+   "id": "stationary-inexorable-node",
+   "stats": [
+    "Armour"
+   ],
+   "nodes": [
+    54629
+   ],
+   "direction": "server-higher",
+   "reason": "Inexorable allocated on the tree (not only by anoint): 50% increased Armour while stationary; the offline server character stands still, PoB's default does not (same as stationary-anoint)"
+  },
+  {
+   "id": "summoned-totems-ms",
+   "stats": [
+    "MovementSpeedMod"
+   ],
+   "nodes": [
+    15290
+   ],
+   "direction": "pob-higher",
+   "reason": "Pathfinder/Deadeye cluster Watchtowers '1% increased Movement Speed per Summoned Totem': PoB counts the build's totems as summoned, the offline character has none"
+  },
+  {
+   "id": "flame-touched",
+   "stats": [
+    "MovementSpeedMod"
+   ],
+   "item_regex": [
+    "while Flame-Touched"
+   ],
+   "direction": "pob-higher",
+   "reason": "Annihilation's Approach: PoB counts Flame-Touched (Adrenaline) as active, the offline character is not Flame-Touched"
+  }
+ ],
+ "kitava-60": {
+  "stats": [
+   "FireResist",
+   "ColdResist",
+   "LightningResist",
+   "ChaosResist"
+  ],
+  "diff": 60,
+  "cap": 75,
+  "reason": "PoB defaults to the Act 10 penalty (-60); the importer writes no Kitava quest flags, so the server has none (importer, cause C3). Listed, not counted"
+ },
+ "server-rule": [
+  {
+   "id": "hierophant-extra-es",
+   "stats": [
+    "EnergyShield"
+   ],
+   "nodes": [
+    29026
+   ],
+   "reason": "Sanctuary of Thought: the server adds 20% of final maximum mana as base ES, PoB 20% of base mana (cause C8)"
+  },
+  {
+   "id": "dissolution-double-life",
+   "stats": [
+    "Life"
+   ],
+   "item_regex": [
+    "Dissolution of the Flesh"
+   ],
+   "reason": "Dissolution of the Flesh 'more Life' counted twice by the server (cause C9)"
+  },
+  {
+   "id": "saffells-frame-block",
+   "stats": [
+    "BlockChance"
+   ],
+   "item_regex": [
+    "Saffell's Frame"
+   ],
+   "reason": "Cannot Block Attack Damage: the server still shows the block chance in its panel (cause C11)"
+  },
+  {
+   "id": "soulcord-charges",
+   "stats": [
+    "Evasion",
+    "MovementSpeedMod"
+   ],
+   "reason": "Soulcord's Resonating Shrine (+1 maximum charges) is not in the server's charge limits, so one frenzy charge is missing (10% evasion, 5% movement speed per charge) (R7)",
+   "item_regex": [
+    "Resonating Shrine Buff while affected by no Flasks"
+   ],
+   "direction": "pob-higher"
+  },
+  {
+   "id": "life-mana-gain-as-es",
+   "stats": [
+    "EnergyShield"
+   ],
+   "pob_source": [
+    "(?m)^(LifeGainAsEnergyShield|ManaGainAsEnergyShield)\t"
+   ],
+   "direction": "server-higher",
+   "reason": "'Gain X% of Maximum Life/Mana as Extra Maximum Energy Shield' (Replica Soul Tether, Melding, Mindspiral, ...): PoB adds base life/mana x X% scaled by the life (mana) and ES increases added together (CalcDefence.lua:1021-1052); the server gives more (it appears to scale the final pool by the ES increases); 08c2: removing the belt makes ES match. Same family as C8 hierophant-extra-es. Narrowed (m7): applies only when the PoB source line exists and the ES difference equals the computed scaling difference: pool base * X% * pool increase * (ES + Defences increase), within max(3, 10%)",
+   "es_scaling": true
+  },
+  {
+   "id": "dex-evasion-rounding",
+   "stats": [
+    "Evasion"
+   ],
+   "direction": "server-higher",
+   "reason": "Evasion from Dexterity: the server rounds up (ceil((dex+4)/5), CharacterStats.cs:466, deliberate, commit 8b5aab8d79), PoB down. Narrowed (m7): only when Dex is not a multiple of 5 and the Evasion difference equals one point of increased Evasion, evasion / (100 + total INC of Evasion, ArmourAndEvasion, Defences from PoB's modDB), within 1 + 5%",
+   "evasion_dex_rounding": true
+  }
+ ],
+ "kitava-scaled": {
+  "stats": [
+   "FireResist",
+   "ColdResist",
+   "LightningResist",
+   "ChaosResist",
+   "LifeRegenRecovery"
+  ],
+  "reason": "Kitava's penalty scaled by 'less'/'reduced' resistance (Tempered by War, The Annihilating Light) or carried into regeneration (Fire Mastery): PoB run with the penalty 0 matches the server (cause R5)"
+ },
+ "pob-skill-buffs": [
+  {
+   "id": "golems",
+   "stats": [
+    "LifeRegenRecovery",
+    "ManaRegenRecovery",
+    "Armour",
+    "Evasion",
+    "EnergyShield",
+    "ChaosResist"
+   ],
+   "reason": "Summon X Golem buffs (regen, mana regen, defences, chaos resistance) are counted by PoB as running; the offline character has no golem (R3)",
+   "gems": [
+    "Summon .*Golem"
+   ],
+   "direction": "pob-higher"
+  },
+  {
+   "id": "arcane-surge",
+   "stats": [
+    "ManaRegenRecovery"
+   ],
+   "reason": "Arcane Surge: PoB counts its +30% mana regeneration as active, the offline character has not cast (R3)",
+   "gems": [
+    "Arcane Surge"
+   ],
+   "direction": "pob-higher"
+  },
+  {
+   "id": "molten-shell",
+   "stats": [
+    "Armour"
+   ],
+   "reason": "Vaal Molten Shell (enableGlobal2): PoB counts the Molten Shell armour buff as running (R3)",
+   "gems": [
+    "Vaal Molten Shell"
+   ],
+   "direction": "pob-higher"
+  },
+  {
+   "id": "warcry-buffs",
+   "stats": [
+    "Armour",
+    "LifeRegenRecovery"
+   ],
+   "reason": "Warcry buffs (Seismic Cry more Armour, Enduring Cry regeneration): PoB counts them as running (R3)",
+   "gems": [
+    "Enduring Cry|Seismic Cry|General's Cry|Rallying Cry|Intimidating Cry|Infernal Cry|Ancestral Cry|Battlemage's Cry"
+   ],
+   "direction": "pob-higher"
+  },
+  {
+   "id": "bone-offering",
+   "stats": [
+    "BlockChance",
+    "SpellBlockChance",
+    "ManaRegenRecovery"
+   ],
+   "reason": "Bone Offering's block bonus (and the mana regeneration per block it feeds): PoB counts the offering as running (R3)",
+   "gems": [
+    "Bone Offering"
+   ],
+   "direction": "pob-higher"
+  },
+  {
+   "id": "flicker-strike",
+   "stats": [
+    "MovementSpeedMod"
+   ],
+   "reason": "Flicker Strike's +20% movement speed: PoB counts the buff as active (R3)",
+   "gems": [
+    "Flicker Strike"
+   ],
+   "direction": "pob-higher"
+  },
+  {
+   "id": "vaal-impurity",
+   "stats": [
+    "LightningResist",
+    "ColdResist",
+    "FireResist"
+   ],
+   "reason": "Vaal Impurity of X: PoB counts the +max resistance buff as active (R3)",
+   "gems": [
+    "Vaal Impurity of"
+   ],
+   "direction": "pob-higher"
+  },
+  {
+   "id": "rejuvenation-totem",
+   "stats": [
+    "LifeRegenRecovery",
+    "ManaRegenRecovery"
+   ],
+   "reason": "Vaal Rejuvenation Totem: PoB counts the totem's regeneration as active (R3, totems)",
+   "gems": [
+    "Rejuvenation Totem"
+   ],
+   "direction": "pob-higher"
+  },
+  {
+   "id": "guardians-blessing",
+   "stats": [
+    "MovementSpeedMod"
+   ],
+   "reason": "Guardian's Blessing: the Animated Guardian's aura (Haste) is counted by PoB, the offline character has no guardian (R3)",
+   "gems": [
+    "Guardian's Blessing"
+   ],
+   "direction": "pob-higher"
+  },
+  {
+   "id": "exposure-recently",
+   "stats": [
+    "ManaRegenRecovery"
+   ],
+   "reason": "Mastermind of Discord: 1% mana regeneration if you inflicted Exposure recently; PoB assumes it, the offline character has not (R3)",
+   "nodes": [
+    61259
+   ],
+   "direction": "pob-higher"
+  },
+  {
+   "id": "energy-blade",
+   "stats": [
+    "EnergyShield"
+   ],
+   "gems": [
+    "Energy Blade"
+   ],
+   "direction": "server-higher",
+   "reason": "Energy Blade's buff (50% less maximum ES) is counted by PoB as running; the offline character has not cast it (C7/R3, triage6 898a)"
+  },
+  {
+   "id": "skitterbots-self-scorch",
+   "stats": [
+    "FireResist",
+    "ColdResist",
+    "LightningResist"
+   ],
+   "gems": [
+    "Summon Skitterbots"
+   ],
+   "direction": "server-higher",
+   "reason": "Summon Skitterbots with 'affects you': PoB scorches the player (-elemental res); the offline character has no skitterbots (triage6 f5d8)"
+  },
+  {
+   "id": "minion-count",
+   "stats": [
+    "EnergyShield",
+    "Armour",
+    "Evasion",
+    "FireResist",
+    "ColdResist",
+    "LightningResist",
+    "ChaosResist",
+    "MovementSpeedMod"
+   ],
+   "item_regex": [
+    "per Minion from your Non-Vaal Skills"
+   ],
+   "reason": "Bonemeld: '-2% to all Resistances / 4% increased Defences per Minion': PoB counts the build's minions, the offline character has none (resistances higher, defences lower on the server)"
+  },
+  {
+   "id": "umbral-army",
+   "stats": [
+    "MovementSpeedMod",
+    "EnergyShield",
+    "Armour",
+    "Evasion"
+   ],
+   "nodes": [
+    59826
+   ],
+   "direction": "pob-higher",
+   "reason": "Umbral Army: movement speed per Phantasm, defences per Spectre: PoB counts the minions, the offline character has none"
+  }
+ ],
+ "server-requirements": [
+  {
+   "id": "item-requirement-reduction",
+   "stats": [
+    "Str",
+    "Dex",
+    "Int",
+    "Life",
+    "Mana",
+    "EnergyShield",
+    "Armour",
+    "Evasion",
+    "FireResist",
+    "ColdResist",
+    "LightningResist",
+    "ChaosResist",
+    "BlockChance",
+    "SpellBlockChance",
+    "MovementSpeedMod",
+    "LifeRegenRecovery",
+    "ManaRegenRecovery",
+    "LifeUnreserved",
+    "ManaUnreserved"
+   ],
+   "reason": "An item's 'reduced Attribute Requirements' is ignored by the server (Progression.cs:2150-2152), so a gem over its unreduced requirement switches its item off and the lost attributes cascade (R1) - builds confirmed by dropping the over-requirement gems (results/m3/residuals.md R1)",
+   "item_regex": [
+    "Replica Dragonfang's Flight",
+    "Atziri's Foible",
+    "reduced Attribute Requirements"
+   ],
+   "builds": [
+    "4e56",
+    "70b5",
+    "c1da"
+   ]
+  },
+  {
+   "id": "item-requirement-reduction-1d6956",
+   "stats": [
+    "Dex",
+    "EnergyShield",
+    "Evasion",
+    "Life",
+    "LifeUnreserved",
+    "Mana",
+    "ManaRegenRecovery"
+   ],
+   "builds": [
+    "1d6956"
+   ],
+   "reason": "R1: the item's reduced attribute requirement is ignored by the server (Progression.cs:2150-2152), so these gems switch their items off: Enduring Cry, Lifetap, Steelskin, Urgent Orders. Confirmed: dropping them clears these stats (results/m5/req-experiment.json)"
+  },
+  {
+   "id": "item-requirement-reduction-28473e",
+   "stats": [
+    "BlockChance",
+    "ChaosResist",
+    "ColdResist",
+    "Dex",
+    "Evasion",
+    "Life",
+    "LifeRegenRecovery",
+    "LifeUnreserved",
+    "LightningResist",
+    "ManaUnreserved",
+    "MovementSpeedMod",
+    "SpellBlockChance"
+   ],
+   "builds": [
+    "28473e"
+   ],
+   "reason": "R1: the item's reduced attribute requirement is ignored by the server (Progression.cs:2150-2152), so these gems switch their items off: Pride, Shield Charge. Confirmed: dropping them clears these stats (results/m5/req-experiment.json)"
+  },
+  {
+   "id": "item-requirement-reduction-2e910b",
+   "stats": [
+    "ColdResist",
+    "FireResist",
+    "Mana",
+    "MovementSpeedMod"
+   ],
+   "builds": [
+    "2e910b"
+   ],
+   "reason": "R1: the item's reduced attribute requirement is ignored by the server (Progression.cs:2150-2152), so these gems switch their items off: Haste, Phase Run. Confirmed: dropping them clears these stats (results/m5/req-experiment.json)"
+  },
+  {
+   "id": "item-requirement-reduction-2f0973",
+   "stats": [
+    "ColdResist",
+    "Life",
+    "LifeUnreserved",
+    "Mana",
+    "ManaUnreserved",
+    "MovementSpeedMod"
+   ],
+   "builds": [
+    "2f0973"
+   ],
+   "reason": "R1: the item's reduced attribute requirement is ignored by the server (Progression.cs:2150-2152), so these gems switch their items off: Vaal Haste. Confirmed: dropping them clears these stats (results/m5/req-experiment.json)"
+  },
+  {
+   "id": "item-requirement-reduction-49525b",
+   "stats": [
+    "Armour",
+    "Int",
+    "Life",
+    "LifeRegenRecovery",
+    "LifeUnreserved",
+    "Mana",
+    "ManaUnreserved",
+    "MovementSpeedMod"
+   ],
+   "builds": [
+    "49525b"
+   ],
+   "reason": "R1: the item's reduced attribute requirement is ignored by the server (Progression.cs:2150-2152), so these gems switch their items off: Eternal Blessing, More Duration, Shield Charge. Confirmed: dropping them clears these stats (results/m5/req-experiment.json)"
+  },
+  {
+   "id": "item-requirement-reduction-517b1d",
+   "stats": [
+    "Armour",
+    "ChaosResist",
+    "ColdResist",
+    "Life",
+    "LifeRegenRecovery",
+    "LifeUnreserved",
+    "Mana",
+    "ManaUnreserved",
+    "MovementSpeedMod"
+   ],
+   "builds": [
+    "517b1d"
+   ],
+   "reason": "R1: the item's reduced attribute requirement is ignored by the server (Progression.cs:2150-2152), so these gems switch their items off: Automation, Eternal Blessing, More Duration, Sniper's Mark. Confirmed: dropping them clears these stats (results/m5/req-experiment.json)"
+  },
+  {
+   "id": "item-requirement-reduction-533331",
+   "stats": [
+    "ChaosResist",
+    "Life",
+    "LifeUnreserved"
+   ],
+   "builds": [
+    "533331"
+   ],
+   "reason": "R1: the item's reduced attribute requirement is ignored by the server (Progression.cs:2150-2152), so these gems switch their items off: Steelskin. Confirmed: dropping them clears these stats (results/m5/req-experiment.json)"
+  },
+  {
+   "id": "item-requirement-reduction-6fb14f",
+   "stats": [
+    "Armour",
+    "BlockChance",
+    "ChaosResist",
+    "ColdResist",
+    "FireResist",
+    "Life",
+    "LifeRegenRecovery",
+    "LifeUnreserved",
+    "LightningResist",
+    "Mana",
+    "ManaUnreserved",
+    "MovementSpeedMod",
+    "SpellBlockChance"
+   ],
+   "builds": [
+    "6fb14f"
+   ],
+   "reason": "R1: the item's reduced attribute requirement is ignored by the server (Progression.cs:2150-2152), so these gems switch their items off: Eternal Blessing, More Duration, Pierce, Sniper's Mark. Confirmed: dropping them clears these stats (results/m5/req-experiment.json)"
+  },
+  {
+   "id": "item-requirement-reduction-73bf92",
+   "stats": [
+    "ColdResist",
+    "Dex",
+    "MovementSpeedMod"
+   ],
+   "builds": [
+    "73bf92"
+   ],
+   "reason": "R1: the item's reduced attribute requirement is ignored by the server (Progression.cs:2150-2152), so these gems switch their items off: Punishment. Confirmed: dropping them clears these stats (results/m5/req-experiment.json)"
+  },
+  {
+   "id": "item-requirement-reduction-77cff5",
+   "stats": [
+    "BlockChance",
+    "ColdResist",
+    "Evasion",
+    "FireResist",
+    "SpellBlockChance"
+   ],
+   "builds": [
+    "77cff5"
+   ],
+   "reason": "R1: the item's reduced attribute requirement is ignored by the server (Progression.cs:2150-2152), so these gems switch their items off: Purity of Ice. Confirmed: dropping them clears these stats (results/m5/req-experiment.json)"
+  },
+  {
+   "id": "item-requirement-reduction-79dc46",
+   "stats": [
+    "Armour",
+    "BlockChance",
+    "ChaosResist",
+    "Dex",
+    "Int",
+    "SpellSuppressionChance",
+    "Str"
+   ],
+   "builds": [
+    "79dc46"
+   ],
+   "reason": "R1: the item's reduced attribute requirement is ignored by the server (Progression.cs:2150-2152), so these gems switch their items off: Eternal Blessing, Grace, More Duration, Punishment. Confirmed: dropping them clears these stats (results/m5/req-experiment.json)"
+  },
+  {
+   "id": "item-requirement-reduction-891998",
+   "stats": [
+    "EnergyShield",
+    "FireResist",
+    "Life",
+    "LifeRegenRecovery",
+    "LifeUnreserved",
+    "ManaUnreserved"
+   ],
+   "builds": [
+    "891998"
+   ],
+   "reason": "R1: the item's reduced attribute requirement is ignored by the server (Progression.cs:2150-2152), so these gems switch their items off: Shield Charge. Confirmed: dropping them clears these stats (results/m5/req-experiment.json)"
+  },
+  {
+   "id": "item-requirement-reduction-ae5cde",
+   "stats": [
+    "Dex",
+    "Int",
+    "Mana"
+   ],
+   "builds": [
+    "ae5cde"
+   ],
+   "reason": "R1: the item's reduced attribute requirement is ignored by the server (Progression.cs:2150-2152), so these gems switch their items off: Bear Trap, Haste, Sniper's Mark. Confirmed: dropping them clears these stats (results/m5/req-experiment.json)"
+  },
+  {
+   "id": "item-requirement-reduction-c0fc98",
+   "stats": [
+    "BlockChance",
+    "Int",
+    "Mana"
+   ],
+   "builds": [
+    "c0fc98"
+   ],
+   "reason": "R1: the item's reduced attribute requirement is ignored by the server (Progression.cs:2150-2152), so these gems switch their items off: Anger, Animate Guardian, Arrogance. Confirmed: dropping them clears these stats (results/m5/req-experiment.json)"
+  },
+  {
+   "id": "item-requirement-reduction-cc0d71",
+   "stats": [
+    "Life",
+    "LifeRegenRecovery",
+    "LifeUnreserved",
+    "ManaUnreserved",
+    "SpellBlockChance"
+   ],
+   "builds": [
+    "cc0d71"
+   ],
+   "reason": "R1: the item's reduced attribute requirement is ignored by the server (Progression.cs:2150-2152), so these gems switch their items off: Blade Blast of Unloading, Grace. Confirmed: dropping them clears these stats (results/m5/req-experiment.json)"
+  },
+  {
+   "id": "item-requirement-reduction-d0109b",
+   "stats": [
+    "Life",
+    "LifeUnreserved",
+    "SpellBlockChance"
+   ],
+   "builds": [
+    "d0109b"
+   ],
+   "reason": "R1: the item's reduced attribute requirement is ignored by the server (Progression.cs:2150-2152), so these gems switch their items off: Blade Blast of Unloading, Grace, Shield Charge, Steelskin. Confirmed: dropping them clears these stats (results/m5/req-experiment.json)"
+  },
+  {
+   "id": "item-requirement-reduction-daf753",
+   "stats": [
+    "EnergyShield",
+    "Int",
+    "Mana"
+   ],
+   "builds": [
+    "daf753"
+   ],
+   "reason": "R1: the item's reduced attribute requirement is ignored by the server (Progression.cs:2150-2152), so these gems switch their items off: Sniper's Mark. Confirmed: dropping them clears these stats (results/m5/req-experiment.json)"
+  },
+  {
+   "id": "item-requirement-reduction-dc7c77",
+   "stats": [
+    "Armour",
+    "BlockChance",
+    "LifeUnreserved",
+    "MovementSpeedMod",
+    "SpellBlockChance"
+   ],
+   "builds": [
+    "dc7c77"
+   ],
+   "reason": "R1: the item's reduced attribute requirement is ignored by the server (Progression.cs:2150-2152), so these gems switch their items off: Vaal Haste. Confirmed: dropping them clears these stats (results/m5/req-experiment.json)"
+  },
+  {
+   "id": "item-requirement-reduction-e8ca2b",
+   "stats": [
+    "BlockChance",
+    "ColdResist",
+    "EnergyShield",
+    "Evasion",
+    "FireResist",
+    "ManaRegenRecovery",
+    "MovementSpeedMod",
+    "SpellBlockChance"
+   ],
+   "builds": [
+    "e8ca2b"
+   ],
+   "reason": "R1: the item's reduced attribute requirement is ignored by the server (Progression.cs:2150-2152), so these gems switch their items off: Faster Attacks, Sniper's Mark. Confirmed: dropping them clears these stats (results/m5/req-experiment.json)"
+  },
+  {
+   "id": "item-requirement-reduction-fed980",
+   "stats": [
+    "BlockChance",
+    "ColdResist",
+    "Dex",
+    "FireResist",
+    "Int",
+    "Life",
+    "LifeUnreserved",
+    "Mana",
+    "ManaUnreserved",
+    "MovementSpeedMod"
+   ],
+   "builds": [
+    "fed980"
+   ],
+   "reason": "R1: the item's reduced attribute requirement is ignored by the server (Progression.cs:2150-2152), so these gems switch their items off: Arrogance, Eternal Blessing, Grace, Holy Flame Totem, More Duration, Punishment. Confirmed: dropping them clears these stats (results/m5/req-experiment.json)"
+  },
+  {
+   "id": "item-requirement-reduction-item-338c69",
+   "stats": [
+    "Armour",
+    "Mana",
+    "ManaRegenRecovery",
+    "ManaUnreserved"
+   ],
+   "builds": [
+    "338c69"
+   ],
+   "reason": "R1: with the item's reduced requirement PoB meets it, the server ignores the reduction; Body Armour Replica Kaom's Heart, Glorious Plate Str 191 > 181. Confirmed: removing the slot leaves the server unchanged, and PoB without it matches these stats (results/m5/item-off.json)"
+  },
+  {
+   "id": "item-requirement-reduction-item-355c40",
+   "stats": [
+    "EnergyShield",
+    "Evasion"
+   ],
+   "builds": [
+    "355c40"
+   ],
+   "reason": "R1: with the item's reduced requirement PoB meets it, the server ignores the reduction; Gloves Hand of the Lords, Carnal Mitts Dex 195 > 191. Confirmed: removing the slot leaves the server unchanged, and PoB without it matches these stats (results/m5/item-off.json)"
+  },
+  {
+   "id": "item-requirement-reduction-item-73bf92",
+   "stats": [
+    "BlockChance",
+    "SpellBlockChance"
+   ],
+   "builds": [
+    "73bf92"
+   ],
+   "reason": "R1: with the item's reduced requirement PoB meets it, the server ignores the reduction; Weapon 1 Empyrean Bane, Primordial Staff Str 99 > 90. Confirmed: removing the slot leaves the server unchanged, and PoB without it matches these stats (results/m5/item-off.json)"
+  },
+  {
+   "id": "item-requirement-reduction-item-79dc46",
+   "stats": [
+    "FireResist",
+    "LightningResist"
+   ],
+   "builds": [
+    "79dc46"
+   ],
+   "reason": "R1: with the item's reduced requirement PoB meets it, the server ignores the reduction; Boots Invasion Hoof, Slink Boots Dex 120 > 115. Confirmed: removing the slot leaves the server unchanged, and PoB without it matches these stats (results/m5/item-off.json)"
+  },
+  {
+   "id": "item-requirement-reduction-item-9dfa24",
+   "stats": [
+    "ColdResist",
+    "FireResist",
+    "LightningResist",
+    "MovementSpeedMod"
+   ],
+   "builds": [
+    "9dfa24"
+   ],
+   "reason": "R1: with the item's reduced requirement PoB meets it, the server ignores the reduction; Body Armour Grim Coat, Twilight Regalia Int 293 > 276. Confirmed: removing the slot leaves the server unchanged, and PoB without it matches these stats (results/m5/item-off.json)"
+  },
+  {
+   "id": "item-requirement-reduction-item-b21597",
+   "stats": [
+    "ColdResist",
+    "FireResist",
+    "MovementSpeedMod",
+    "SpellBlockChance"
+   ],
+   "builds": [
+    "b21597"
+   ],
+   "reason": "R1: with the item's reduced requirement PoB meets it, the server ignores the reduction; Weapon 1 Maelstrom Spell, Lathi Str 113 > 105; Body Armour Havoc Coat, Necrotic Armour Dex 173 > 170; Body Armour Havoc Coat, Necrotic Armour Int 173 > 165. Confirmed: removing the slot leaves the server unchanged, and PoB without it matches these stats (results/m5/item-off.json)"
+  },
+  {
+   "id": "item-requirement-reduction-item-b71c01",
+   "stats": [
+    "BlockChance",
+    "ColdResist",
+    "Dex",
+    "FireResist",
+    "LightningResist"
+   ],
+   "builds": [
+    "b71c01"
+   ],
+   "reason": "R1: with the item's reduced requirement PoB meets it, the server ignores the reduction; Weapon 1 Victory Ram, Sambar Sceptre Str 121 > 87; Weapon 2 Honour Weaver, Sambar Sceptre Str 121 > 87; Helmet Golem Visor, Torturer's Mask Dex 132 > 130; Body Armour Entropy Sanctuary, Necrotic Armou. Confirmed: removing the slot leaves the server unchanged, and PoB without it matches these stats (results/m5/item-off.json)"
+  },
+  {
+   "id": "item-requirement-reduction-item-c4e1fd",
+   "stats": [
+    "BlockChance",
+    "ChaosResist",
+    "FireResist",
+    "Life",
+    "LifeUnreserved",
+    "LightningResist"
+   ],
+   "builds": [
+    "c4e1fd"
+   ],
+   "reason": "R1: with the item's reduced requirement PoB meets it, the server ignores the reduction; Weapon 2 Hypnotic Rook, Vaal Buckler Dex 159 > 149. Confirmed: removing the slot leaves the server unchanged, and PoB without it matches these stats (results/m5/item-off.json)"
+  },
+  {
+   "id": "item-requirement-reduction-item-cc0d71",
+   "stats": [
+    "MovementSpeedMod"
+   ],
+   "builds": [
+    "cc0d71"
+   ],
+   "reason": "R1: with the item's reduced requirement PoB meets it, the server ignores the reduction; Body Armour Carrion Hide, Torturer Garb Dex 151 > 148. Confirmed: removing the slot leaves the server unchanged, and PoB without it matches these stats (results/m5/item-off.json)"
+  },
+  {
+   "id": "item-requirement-reduction-item-ccd22a",
+   "stats": [
+    "ChaosResist",
+    "ColdResist",
+    "EnergyShield",
+    "Evasion",
+    "FireResist",
+    "MovementSpeedMod"
+   ],
+   "builds": [
+    "ccd22a"
+   ],
+   "reason": "R1: with the item's reduced requirement PoB meets it, the server ignores the reduction; Body Armour Grim Mantle, Necrotic Armour Dex 173 > 164; Body Armour Grim Mantle, Necrotic Armour Int 173 > 171. Confirmed: removing the slot leaves the server unchanged, and PoB without it matches these stats (results/m5/item-off.json)"
+  },
+  {
+   "id": "item-requirement-reduction-item-f8a130",
+   "stats": [
+    "ColdResist",
+    "FireResist",
+    "Life",
+    "LifeUnreserved",
+    "Mana",
+    "MovementSpeedMod"
+   ],
+   "builds": [
+    "f8a130"
+   ],
+   "reason": "R1: with the item's reduced requirement PoB meets it, the server ignores the reduction; Helmet Crown of the Inward Eye, Prophet Crown Str 85 > 80; Body Armour Victory Wrap, Necrotic Armour Dex 173 > 160. Confirmed: removing the slot leaves the server unchanged, and PoB without it matches these stats (results/m5/item-off.json)"
+  },
+  {
+   "id": "item-requirement-reduction-44f1f0",
+   "stats": [
+    "Str",
+    "Dex",
+    "Int",
+    "Life",
+    "Mana",
+    "EnergyShield",
+    "Armour",
+    "Evasion",
+    "FireResist",
+    "ColdResist",
+    "LightningResist",
+    "ChaosResist",
+    "BlockChance",
+    "SpellBlockChance",
+    "MovementSpeedMod",
+    "LifeRegenRecovery",
+    "ManaRegenRecovery",
+    "LifeUnreserved",
+    "ManaUnreserved",
+    "SpellSuppressionChance"
+   ],
+   "reason": "R1, found by m7 bisection: the build wears Replica Dragonfang's Flight (reduced Attribute Requirements, ignored by the server, Progression.cs:2150-2152); the level 21 Rolling Magma (Doppelganger Guise) and Zealotry (Gale League) exceed the unreduced requirements, so the server switches the host items off (Skills.cs 'a gem whose requirements the character does not meet makes its item inactive'). Dropping Rolling Magma gives the body armour back (ES +180, Evasion +747), dropping Zealotry the boots (Life +262, Evasion +293, Fire +30, Chaos +35); the build without gems matches PoB exactly (Life 4015/4015). Not an importer fault",
+   "item_regex": [
+    "Replica Dragonfang's Flight"
+   ],
+   "builds": [
+    "44f1f0"
+   ]
+  }
+ ],
+ "reservation-server": [
+  {
+   "id": "autoexertion-warcries",
+   "stats": [
+    "ManaUnreserved",
+    "LifeUnreserved"
+   ],
+   "reason": "Warcries with Autoexertion are a remembered trigger (module data Game.CooldownTriggers) the offline character-stats path never restores; PoB reserves for them",
+   "gems": [
+    "Autoexertion"
+   ],
+   "direction": "server-higher"
+  },
+  {
+   "id": "item-granted-auras",
+   "stats": [
+    "ManaUnreserved",
+    "LifeUnreserved"
+   ],
+   "reason": "An aura granted by an item (Herald of the Breach, Envy): the server restores only socketed gems",
+   "gems": [
+    ".*"
+   ],
+   "gem_from_item": true,
+   "gem_aura": true,
+   "direction": "server-higher"
+  },
+  {
+   "id": "mines",
+   "stats": [
+    "ManaUnreserved",
+    "LifeUnreserved"
+   ],
+   "reason": "Mines reserve per placed mine; offline none are placed, PoB counts one",
+   "gems": [
+    "Mines?\\b",
+    "Minefield"
+   ],
+   "direction": "server-higher"
+  },
+  {
+   "id": "over-pool-mana",
+   "stats": [
+    "ManaUnreserved"
+   ],
+   "reason": "PoB's build reserves more mana than it has (ManaUnreserved below 0); the server refuses the aura that does not fit",
+   "pob_lt": {
+    "ManaUnreserved": 0
+   }
+  },
+  {
+   "id": "over-pool-mana-tempest-shield",
+   "stats": [
+    "SpellBlockChance"
+   ],
+   "reason": "The aura the server refused for lack of mana (Tempest Shield) is missing its spell block",
+   "pob_lt": {
+    "ManaUnreserved": 0
+   },
+   "gems": [
+    "Tempest Shield"
+   ],
+   "direction": "pob-higher"
+  },
+  {
+   "id": "over-pool-mana-grace",
+   "stats": [
+    "Evasion"
+   ],
+   "reason": "The aura the server refused for lack of mana (Grace) is missing its evasion",
+   "pob_lt": {
+    "ManaUnreserved": 0
+   },
+   "gems": [
+    "Grace"
+   ],
+   "direction": "pob-higher"
+  },
+  {
+   "id": "over-pool-life",
+   "stats": [
+    "LifeUnreserved"
+   ],
+   "reason": "PoB's build reserves more life than it has; the server refuses the aura that does not fit",
+   "pob_lt": {
+    "LifeUnreserved": 0
+   }
+  },
+  {
+   "id": "petrified-blood-offline",
+   "stats": [
+    "LifeUnreserved",
+    "ManaUnreserved"
+   ],
+   "gems": [
+    "Petrified Blood"
+   ],
+   "direction": "server-higher",
+   "reason": "Saved Petrified Blood is restored only in the area reconcile (OwnAuras.cs:567), not by LoadProgress (Progression.cs:222) on the offline character-stats path (triage6 7d78)"
+  },
+  {
+   "id": "over-pool-mana-refused-movement-speed",
+   "stats": [
+    "MovementSpeedMod"
+   ],
+   "pob_lt_any": {
+    "ManaUnreserved": 0,
+    "LifeUnreserved": 0
+   },
+   "gems": [
+    "^Haste$"
+   ],
+   "gem_aura": true,
+   "direction": "pob-higher",
+   "reason": "PoB reserves more mana (or life) than it has (unreserved below 0); the server refuses the auras that do not fit, so the Haste buff is missing. Narrowed (m7): one entry per stat, only the aura that gives it (was: any aura, 14 stats)"
+  },
+  {
+   "id": "over-pool-mana-refused-armour",
+   "stats": [
+    "Armour"
+   ],
+   "pob_lt_any": {
+    "ManaUnreserved": 0,
+    "LifeUnreserved": 0
+   },
+   "gems": [
+    "^Determination$"
+   ],
+   "gem_aura": true,
+   "direction": "pob-higher",
+   "reason": "PoB reserves more mana (or life) than it has (unreserved below 0); the server refuses the auras that do not fit, so the Determination buff is missing. Narrowed (m7): one entry per stat, only the aura that gives it (was: any aura, 14 stats)"
+  },
+  {
+   "id": "over-pool-mana-refused-energy-shield",
+   "stats": [
+    "EnergyShield"
+   ],
+   "pob_lt_any": {
+    "ManaUnreserved": 0,
+    "LifeUnreserved": 0
+   },
+   "gems": [
+    "^Discipline$"
+   ],
+   "gem_aura": true,
+   "direction": "pob-higher",
+   "reason": "PoB reserves more mana (or life) than it has (unreserved below 0); the server refuses the auras that do not fit, so the Discipline buff is missing. Narrowed (m7): one entry per stat, only the aura that gives it (was: any aura, 14 stats)"
+  },
+  {
+   "id": "over-pool-mana-refused-fire-resist",
+   "stats": [
+    "FireResist"
+   ],
+   "pob_lt_any": {
+    "ManaUnreserved": 0,
+    "LifeUnreserved": 0
+   },
+   "gems": [
+    "^Purity of (Fire|Elements)$"
+   ],
+   "gem_aura": true,
+   "direction": "pob-higher",
+   "reason": "PoB reserves more mana (or life) than it has (unreserved below 0); the server refuses the auras that do not fit, so the Purity of Fire/Elements buff is missing. Narrowed (m7): one entry per stat, only the aura that gives it (was: any aura, 14 stats)"
+  },
+  {
+   "id": "over-pool-mana-refused-cold-resist",
+   "stats": [
+    "ColdResist"
+   ],
+   "pob_lt_any": {
+    "ManaUnreserved": 0,
+    "LifeUnreserved": 0
+   },
+   "gems": [
+    "^Purity of (Ice|Elements)$"
+   ],
+   "gem_aura": true,
+   "direction": "pob-higher",
+   "reason": "PoB reserves more mana (or life) than it has (unreserved below 0); the server refuses the auras that do not fit, so the Purity of Ice/Elements buff is missing. Narrowed (m7): one entry per stat, only the aura that gives it (was: any aura, 14 stats)"
+  },
+  {
+   "id": "over-pool-mana-refused-lightning-resist",
+   "stats": [
+    "LightningResist"
+   ],
+   "pob_lt_any": {
+    "ManaUnreserved": 0,
+    "LifeUnreserved": 0
+   },
+   "gems": [
+    "^Purity of (Lightning|Elements)$"
+   ],
+   "gem_aura": true,
+   "direction": "pob-higher",
+   "reason": "PoB reserves more mana (or life) than it has (unreserved below 0); the server refuses the auras that do not fit, so the Purity of Lightning/Elements buff is missing. Narrowed (m7): one entry per stat, only the aura that gives it (was: any aura, 14 stats)"
+  },
+  {
+   "id": "over-pool-mana-refused-life-regen",
+   "stats": [
+    "LifeRegenRecovery"
+   ],
+   "pob_lt_any": {
+    "ManaUnreserved": 0,
+    "LifeUnreserved": 0
+   },
+   "gems": [
+    "^Vitality$"
+   ],
+   "gem_aura": true,
+   "direction": "pob-higher",
+   "reason": "PoB reserves more mana (or life) than it has (unreserved below 0); the server refuses the auras that do not fit, so the Vitality buff is missing. Narrowed (m7): one entry per stat, only the aura that gives it (was: any aura, 14 stats)"
+  },
+  {
+   "id": "over-pool-mana-refused-mana-regen",
+   "stats": [
+    "ManaRegenRecovery"
+   ],
+   "pob_lt_any": {
+    "ManaUnreserved": 0,
+    "LifeUnreserved": 0
+   },
+   "gems": [
+    "^Clarity$"
+   ],
+   "gem_aura": true,
+   "direction": "pob-higher",
+   "reason": "PoB reserves more mana (or life) than it has (unreserved below 0); the server refuses the auras that do not fit, so the Clarity buff is missing. Narrowed (m7): one entry per stat, only the aura that gives it (was: any aura, 14 stats)"
+  },
+  {
+   "id": "item-granted-thirst-for-blood",
+   "stats": [
+    "LifeUnreserved",
+    "ManaUnreserved"
+   ],
+   "gems": [
+    "Thirst for Blood"
+   ],
+   "gem_from_item": true,
+   "direction": "server-higher",
+   "reason": "Jack, the Axe grants Thirst for Blood (a reservation skill); the server restores only socketed gems (as item-granted-auras)"
+  }
+ ],
+ "aura_families": [
+  "PurityOfElements",
+  "PurityOfFire",
+  "PurityOfIce",
+  "PurityOfLightning",
+  "Clarity",
+  "Vitality",
+  "Precision",
+  "Haste",
+  "Determination",
+  "Grace",
+  "Discipline",
+  "Anger",
+  "Hatred",
+  "Wrath",
+  "Zealotry",
+  "Malevolence",
+  "Envy",
+  "Pride",
+  "TemporalChains",
+  "ElementalWeakness",
+  "Flammability",
+  "Frostbite",
+  "Conductivity",
+  "Enfeeble",
+  "Vulnerability",
+  "Punishment",
+  "Despair",
+  "ArcticArmour",
+  "TempestShield",
+  "ManaInfusedStaff",
+  "Spellslinger",
+  "HeraldOfAsh",
+  "HeraldOfIce",
+  "HeraldOfThunder",
+  "HeraldOfPurity",
+  "HeraldOfAgony",
+  "HeraldOfTheBreach",
+  "SummonSkitterbots",
+  "TemporalRift",
+  "CatAspect",
+  "AspectOfTheAvian",
+  "AspectOfTheSpider",
+  "AspectOfTheCrab",
+  "AspectOfTheCat"
+ ],
+ "harness": [
+  {
+   "id": "have-energy-shield-condition",
+   "stats": [
+    "Evasion"
+   ],
+   "builds": [
+    "1f9383",
+    "51149a",
+    "6f0104",
+    "891c17",
+    "907006",
+    "a13644",
+    "b3c563",
+    "d17b5b",
+    "f4aef0"
+   ],
+   "direction": "server-higher",
+   "reason": "Harness: layer2_fair drops the corpus input conditionHaveEnergyShield and PoB does not infer it; the server (full ES) has ES, so 'while you have Energy Shield' (mastery 11541: 30% increased Evasion) applies there only. PoB rerun with the input matches (results/m5/cfg-havees.json). Fix: neutral_pob sets it with the full-pool conditions"
+  }
+ ],
+ "pob-requirements": [
+  {
+   "id": "unmet-requirement-0b8538",
+   "stats": [
+    "BlockChance",
+    "ChaosResist",
+    "ColdResist",
+    "Dex",
+    "Evasion",
+    "Int",
+    "Life",
+    "LifeRegenRecovery",
+    "LifeUnreserved",
+    "Mana",
+    "ManaRegenRecovery",
+    "ManaUnreserved",
+    "MovementSpeedMod",
+    "SpellSuppressionChance"
+   ],
+   "builds": [
+    "0b8538"
+   ],
+   "reason": "PoB never switches an item off for an unmet requirement (the game and the server do; R8 for disabled gems), so these gems switch their items off: Flesh and Stone, Immortal Call, Shield Charge. Confirmed: dropping them clears these stats (results/m5/req-experiment.json)"
+  },
+  {
+   "id": "unmet-requirement-1e11a1",
+   "stats": [
+    "ColdResist",
+    "FireResist",
+    "ManaUnreserved",
+    "SpellBlockChance"
+   ],
+   "builds": [
+    "1e11a1"
+   ],
+   "reason": "PoB never switches an item off for an unmet requirement (the game and the server do; R8 for disabled gems), so these gems switch their items off: Petrified Blood. Confirmed: dropping them clears these stats (results/m5/req-experiment.json)"
+  },
+  {
+   "id": "unmet-requirement-44b08e",
+   "stats": [
+    "ColdResist",
+    "FireResist",
+    "Life",
+    "LifeUnreserved",
+    "LightningResist",
+    "Mana",
+    "MovementSpeedMod"
+   ],
+   "builds": [
+    "44b08e"
+   ],
+   "reason": "PoB never switches an item off for an unmet requirement (the game and the server do; R8 for disabled gems), so these gems switch their items off: Flesh and Stone, Steelskin. Confirmed: dropping them clears these stats (results/m5/req-experiment.json)"
+  },
+  {
+   "id": "unmet-requirement-4c2cd2",
+   "stats": [
+    "SpellBlockChance"
+   ],
+   "builds": [
+    "4c2cd2"
+   ],
+   "reason": "PoB never switches an item off for an unmet requirement (the game and the server do; R8 for disabled gems), so these gems switch their items off: Blade Blast of Unloading. Confirmed: dropping them clears these stats (results/m5/req-experiment.json)"
+  },
+  {
+   "id": "unmet-requirement-61e248",
+   "stats": [
+    "Dex",
+    "ManaUnreserved",
+    "SpellBlockChance",
+    "Str"
+   ],
+   "builds": [
+    "61e248"
+   ],
+   "reason": "PoB never switches an item off for an unmet requirement (the game and the server do; R8 for disabled gems), so these gems switch their items off: Grace, Haste. Confirmed: dropping them clears these stats (results/m5/req-experiment.json)"
+  },
+  {
+   "id": "unmet-requirement-71217e",
+   "stats": [
+    "ChaosResist",
+    "EnergyShield"
+   ],
+   "builds": [
+    "71217e"
+   ],
+   "reason": "PoB never switches an item off for an unmet requirement (the game and the server do; R8 for disabled gems), so these gems switch their items off: Arctic Armour, Molten Shell. Confirmed: dropping them clears these stats (results/m5/req-experiment.json)"
+  },
+  {
+   "id": "unmet-requirement-7799fc",
+   "stats": [
+    "Armour",
+    "BlockChance",
+    "ChaosResist",
+    "ColdResist",
+    "Dex",
+    "Evasion",
+    "FireResist",
+    "Life",
+    "LifeUnreserved",
+    "Mana",
+    "ManaRegenRecovery",
+    "MovementSpeedMod",
+    "SpellSuppressionChance"
+   ],
+   "builds": [
+    "7799fc"
+   ],
+   "reason": "PoB never switches an item off for an unmet requirement (the game and the server do; R8 for disabled gems), so these gems switch their items off: Blade Blast of Unloading, Pride, Shield Charge. Confirmed: dropping them clears these stats (results/m5/req-experiment.json)"
+  },
+  {
+   "id": "unmet-requirement-7b81b7",
+   "stats": [
+    "MovementSpeedMod"
+   ],
+   "builds": [
+    "7b81b7"
+   ],
+   "reason": "PoB never switches an item off for an unmet requirement (the game and the server do; R8 for disabled gems), so these gems switch their items off: Arcanist Brand, Awakened Enlighten, Bone Offering, Desecrate, Despair, Divine Ire, Enlighten, Flesh Offering, Frostblink, Inspiration, Malevolence, Purifying Flame of Revelations, Purity of Fire, Shie. Confirmed: dropping them clears these stats (results/m5/req-experiment.json)"
+  },
+  {
+   "id": "unmet-requirement-93e45e",
+   "stats": [
+    "Life",
+    "LifeRegenRecovery",
+    "LifeUnreserved"
+   ],
+   "builds": [
+    "93e45e"
+   ],
+   "reason": "PoB never switches an item off for an unmet requirement (the game and the server do; R8 for disabled gems), so these gems switch their items off: Cast when Stunned, Cremation of the Volcano, Cruelty, Determination, Detonate Dead of Scavenging, Enfeeble, Firestorm of Pelting, Flame Surge of Combusting, Flame Wall, Flammability, Frostblink, Petri. Confirmed: dropping them clears these stats (results/m5/req-experiment.json)"
+  },
+  {
+   "id": "unmet-requirement-c47832",
+   "stats": [
+    "Armour",
+    "ChaosResist",
+    "ColdResist",
+    "EnergyShield",
+    "Evasion",
+    "ManaRegenRecovery"
+   ],
+   "builds": [
+    "c47832"
+   ],
+   "reason": "PoB never switches an item off for an unmet requirement (the game and the server do; R8 for disabled gems), so these gems switch their items off: Haste, Phase Run. Confirmed: dropping them clears these stats (results/m5/req-experiment.json)"
+  },
+  {
+   "id": "unmet-requirement-dc9278",
+   "stats": [
+    "BlockChance",
+    "ColdResist",
+    "Dex",
+    "FireResist",
+    "ManaUnreserved",
+    "MovementSpeedMod",
+    "SpellSuppressionChance"
+   ],
+   "builds": [
+    "dc9278"
+   ],
+   "reason": "PoB never switches an item off for an unmet requirement (the game and the server do; R8 for disabled gems), so these gems switch their items off: Steelskin. Confirmed: dropping them clears these stats (results/m5/req-experiment.json)"
+  },
+  {
+   "id": "unmet-requirement-f5d8f5",
+   "stats": [
+    "Dex",
+    "Int",
+    "Mana"
+   ],
+   "builds": [
+    "f5d8f5"
+   ],
+   "reason": "PoB never switches an item off for an unmet requirement (the game and the server do; R8 for disabled gems), so these gems switch their items off: Anger, Animate Guardian, Arrogance. Confirmed: dropping them clears these stats (results/m5/req-experiment.json)"
+  },
+  {
+   "id": "unmet-item-requirement-481a79",
+   "stats": [
+    "Mana"
+   ],
+   "builds": [
+    "481a79"
+   ],
+   "reason": "The item's own attribute requirement is not met (PoB keeps it, the game and the server switch it off); Weapon 1 Maelstrom Scratch, Convoking Wand Int 242 > 223. Confirmed: removing the slot leaves the server unchanged, and PoB without it matches these stats (results/m5/item-off.json)"
+  },
+  {
+   "id": "unmet-item-requirement-4c2cd2",
+   "stats": [
+    "ChaosResist",
+    "EnergyShield",
+    "Evasion",
+    "MovementSpeedMod",
+    "SpellSuppressionChance"
+   ],
+   "builds": [
+    "4c2cd2"
+   ],
+   "reason": "The item's own attribute requirement is not met (PoB keeps it, the game and the server switch it off); Body Armour Phoenix Salvation, Necrotic Armour Dex 173 > 145. Confirmed: removing the slot leaves the server unchanged, and PoB without it matches these stats (results/m5/item-off.json)"
+  },
+  {
+   "id": "unmet-item-requirement-80339c",
+   "stats": [
+    "ChaosResist",
+    "Evasion"
+   ],
+   "builds": [
+    "80339c"
+   ],
+   "reason": "The item's own attribute requirement is not met (PoB keeps it, the game and the server switch it off); Body Armour Brood Pelt, Conquest Lamellar Str 173 > 163. Confirmed: removing the slot leaves the server unchanged, and PoB without it matches these stats (results/m5/item-off.json)"
+  }
+ ]
+}

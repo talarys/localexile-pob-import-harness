@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>harness</AssemblyName>
+    <RootNamespace>ImporterHarness</RootNamespace>
+  </PropertyGroup>
+  <PropertyGroup>
+    <PoeRoot Condition="'$(POE_ROOT)' == ''">$(MSBuildThisFileDirectory)../..</PoeRoot>
+    <PoeRoot Condition="'$(POE_ROOT)' != ''">$(POE_ROOT)</PoeRoot>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="$(PoeRoot)/Waypoint/.claude/worktrees/importer-main/src/Launcher.Core/Launcher.Core.csproj" />
+  </ItemGroup>
+</Project>

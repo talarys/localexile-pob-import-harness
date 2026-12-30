@@ -1,0 +1,7 @@
+scratch*/
+cache/
+results/
+bin/
+obj/
+__pycache__/
+*.pyc
