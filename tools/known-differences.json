@@ -228,6 +228,17 @@
    "direction": "pob-higher"
   },
   {
+   "id": "flesh-offering",
+   "stats": [
+    "MovementSpeedMod"
+   ],
+   "reason": "Flesh Offering's movement speed: PoB counts the offering as running (as Bone Offering, R3); the server has no running offering on an offline character",
+   "gems": [
+    "Flesh Offering"
+   ],
+   "direction": "pob-higher"
+  },
+  {
    "id": "bone-offering",
    "stats": [
     "BlockChance",
