@@ -145,18 +145,6 @@
    "direction": "pob-higher"
   },
   {
-   "id": "life-mana-gain-as-es",
-   "stats": [
-    "EnergyShield"
-   ],
-   "pob_source": [
-    "(?m)^(LifeGainAsEnergyShield|ManaGainAsEnergyShield)\t"
-   ],
-   "direction": "server-higher",
-   "reason": "'Gain X% of Maximum Life/Mana as Extra Maximum Energy Shield' (Replica Soul Tether, Melding, Mindspiral, ...): PoB adds base life/mana x X% scaled by the life (mana) and ES increases added together (CalcDefence.lua:1021-1052); the server gives more (it appears to scale the final pool by the ES increases); 08c2: removing the belt makes ES match. Same family as C8 hierophant-extra-es. Narrowed (m7): applies only when the PoB source line exists and the ES difference equals the computed scaling difference: pool base * X% * pool increase * (ES + Defences increase), within max(3, 10%)",
-   "es_scaling": true
-  },
-  {
    "id": "dex-evasion-rounding",
    "stats": [
     "Evasion"
