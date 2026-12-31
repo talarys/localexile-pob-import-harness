@@ -152,6 +152,28 @@
    "direction": "server-higher",
    "reason": "Evasion from Dexterity: the server rounds up (ceil((dex+4)/5), CharacterStats.cs:466, deliberate, commit 8b5aab8d79), PoB down. Narrowed (m7): only when Dex is not a multiple of 5 and the Evasion difference equals one point of increased Evasion, evasion / (100 + total INC of Evasion, ArmourAndEvasion, Defences from PoB's modDB), within 1 + 5%",
    "evasion_dex_rounding": true
+  },
+  {
+   "id": "eternal-blessing-one-active",
+   "stats": [
+    "MovementSpeedMod"
+   ],
+   "gems": [
+    "SupportEternalBlessing"
+   ],
+   "direction": "pob-higher",
+   "reason": "Eternal Blessing turns the auras it supports into Blessings, and only one Blessing can be active at a time (confirmed in the real game by the user, 2026-12-31). The server keeps one (EndOtherBlessingsLocked, upstream 3644ad2334), PoB keeps all, so PoB's Haste/Wrath movement speed is higher (Hxah, Hxaj)"
+  },
+  {
+   "id": "divine-blessing-temporary",
+   "stats": [
+    "MovementSpeedMod"
+   ],
+   "item_regex": [
+    "Supported by Level \\d+ Divine Blessing"
+   ],
+   "direction": "pob-higher",
+   "reason": "A Haste (or other aura) supported by Divine Blessing (item mod 'Socketed Gems are Supported by Level 25 Divine Blessing') is a temporary Blessing with no reservation: it is never restored from the save, PoB counts it as always on (Hxba)"
   }
  ],
  "kitava-scaled": {
