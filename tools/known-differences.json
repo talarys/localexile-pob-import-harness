@@ -110,7 +110,7 @@
    "nodes": [
     29026
    ],
-   "reason": "Sanctuary of Thought: the server adds 20% of final maximum mana as base ES, PoB 20% of base mana (cause C8)"
+   "reason": "Sanctuary of Thought: 20% of maximum mana as extra ES. Upstream 387270f25a and 41a3d339ab scale the base mana by (mana inc + ES inc) added together, citing the native 3.29.3c routine; PoB's own routine (CalcDefence.lua:1021-1052) is also additive, so the old scaling difference is gone. What is left follows the mana pool, which the server has lower (items switched off for gem requirements, refused auras). Server treated as right (cause C8, superseded)"
   },
   {
    "id": "dissolution-double-life",
@@ -1128,6 +1128,25 @@
    "reason": "PoB reserves more mana (or life) than it has (unreserved below 0); the server refuses the auras that do not fit, so the Clarity buff is missing. Narrowed (m7): one entry per stat, only the aura that gives it (was: any aura, 14 stats)"
   },
   {
+   "id": "clarity-refused-mana-as-es",
+   "stats": [
+    "EnergyShield"
+   ],
+   "pob_lt_any": {
+    "ManaUnreserved": 0,
+    "LifeUnreserved": 0
+   },
+   "item_regex": [
+    "Maximum Mana as Extra Maximum Energy Shield while affected by Clarity"
+   ],
+   "gems": [
+    "^Clarity$"
+   ],
+   "gem_aura": true,
+   "direction": "pob-higher",
+   "reason": "Watcher's Eye 'Gain X% of Maximum Mana as Extra Maximum Energy Shield while affected by Clarity': PoB reserves more mana than it has (unreserved below 0) and the server refuses the aura that does not fit, so Clarity is missing and the server gives no mana-as-ES (b8cf22867c62: 882 of the 914 the additive formula gives). Not a scaling difference: upstream 387270f25a and 41a3d339ab scale base mana by (mana inc + ES inc) added together, which is also PoB's own routine"
+  },
+  {
    "id": "item-granted-thirst-for-blood",
    "stats": [
     "LifeUnreserved",
@@ -1216,6 +1235,7 @@
     "ChaosResist",
     "ColdResist",
     "Dex",
+    "EnergyShield",
     "Evasion",
     "Int",
     "Life",
@@ -1230,7 +1250,7 @@
    "builds": [
     "0b8538"
    ],
-   "reason": "PoB never switches an item off for an unmet requirement (the game and the server do; R8 for disabled gems), so these gems switch their items off: Flesh and Stone, Immortal Call, Shield Charge. Confirmed: dropping them clears these stats (results/m5/req-experiment.json)"
+   "reason": "PoB never switches an item off for an unmet requirement; the server does, because the requirements of the gems socketed in an item count toward the item's own requirement (shown as '(gem)'), so the server is right (confirmed in LocalExile 2026-12-31; matches upstream cb8ff7ee6b live check; R8 for disabled gems). These gems switch their items off: Flesh and Stone, Immortal Call, Shield Charge. Confirmed: dropping them clears these stats (results/m5/req-experiment.json)"
   },
   {
    "id": "unmet-requirement-1e11a1",
@@ -1243,7 +1263,7 @@
    "builds": [
     "1e11a1"
    ],
-   "reason": "PoB never switches an item off for an unmet requirement (the game and the server do; R8 for disabled gems), so these gems switch their items off: Petrified Blood. Confirmed: dropping them clears these stats (results/m5/req-experiment.json)"
+   "reason": "PoB never switches an item off for an unmet requirement; the server does, because the requirements of the gems socketed in an item count toward the item's own requirement (shown as '(gem)'), so the server is right (confirmed in LocalExile 2026-12-31; matches upstream cb8ff7ee6b live check; R8 for disabled gems). These gems switch their items off: Petrified Blood. Confirmed: dropping them clears these stats (results/m5/req-experiment.json)"
   },
   {
    "id": "unmet-requirement-44b08e",
@@ -1259,7 +1279,7 @@
    "builds": [
     "44b08e"
    ],
-   "reason": "PoB never switches an item off for an unmet requirement (the game and the server do; R8 for disabled gems), so these gems switch their items off: Flesh and Stone, Steelskin. Confirmed: dropping them clears these stats (results/m5/req-experiment.json)"
+   "reason": "PoB never switches an item off for an unmet requirement; the server does, because the requirements of the gems socketed in an item count toward the item's own requirement (shown as '(gem)'), so the server is right (confirmed in LocalExile 2026-12-31; matches upstream cb8ff7ee6b live check; R8 for disabled gems). These gems switch their items off: Flesh and Stone, Steelskin. Confirmed: dropping them clears these stats (results/m5/req-experiment.json)"
   },
   {
    "id": "unmet-requirement-4c2cd2",
@@ -1269,7 +1289,7 @@
    "builds": [
     "4c2cd2"
    ],
-   "reason": "PoB never switches an item off for an unmet requirement (the game and the server do; R8 for disabled gems), so these gems switch their items off: Blade Blast of Unloading. Confirmed: dropping them clears these stats (results/m5/req-experiment.json)"
+   "reason": "PoB never switches an item off for an unmet requirement; the server does, because the requirements of the gems socketed in an item count toward the item's own requirement (shown as '(gem)'), so the server is right (confirmed in LocalExile 2026-12-31; matches upstream cb8ff7ee6b live check; R8 for disabled gems). These gems switch their items off: Blade Blast of Unloading. Confirmed: dropping them clears these stats (results/m5/req-experiment.json)"
   },
   {
    "id": "unmet-requirement-61e248",
@@ -1282,7 +1302,7 @@
    "builds": [
     "61e248"
    ],
-   "reason": "PoB never switches an item off for an unmet requirement (the game and the server do; R8 for disabled gems), so these gems switch their items off: Grace, Haste. Confirmed: dropping them clears these stats (results/m5/req-experiment.json)"
+   "reason": "PoB never switches an item off for an unmet requirement; the server does, because the requirements of the gems socketed in an item count toward the item's own requirement (shown as '(gem)'), so the server is right (confirmed in LocalExile 2026-12-31; matches upstream cb8ff7ee6b live check; R8 for disabled gems). These gems switch their items off: Grace, Haste. Confirmed: dropping them clears these stats (results/m5/req-experiment.json)"
   },
   {
    "id": "unmet-requirement-71217e",
@@ -1293,7 +1313,7 @@
    "builds": [
     "71217e"
    ],
-   "reason": "PoB never switches an item off for an unmet requirement (the game and the server do; R8 for disabled gems), so these gems switch their items off: Arctic Armour, Molten Shell. Confirmed: dropping them clears these stats (results/m5/req-experiment.json)"
+   "reason": "PoB never switches an item off for an unmet requirement; the server does, because the requirements of the gems socketed in an item count toward the item's own requirement (shown as '(gem)'), so the server is right (confirmed in LocalExile 2026-12-31; matches upstream cb8ff7ee6b live check; R8 for disabled gems). These gems switch their items off: Arctic Armour, Molten Shell. Confirmed: dropping them clears these stats (results/m5/req-experiment.json)"
   },
   {
    "id": "unmet-requirement-7799fc",
@@ -1315,7 +1335,7 @@
    "builds": [
     "7799fc"
    ],
-   "reason": "PoB never switches an item off for an unmet requirement (the game and the server do; R8 for disabled gems), so these gems switch their items off: Blade Blast of Unloading, Pride, Shield Charge. Confirmed: dropping them clears these stats (results/m5/req-experiment.json)"
+   "reason": "PoB never switches an item off for an unmet requirement; the server does, because the requirements of the gems socketed in an item count toward the item's own requirement (shown as '(gem)'), so the server is right (confirmed in LocalExile 2026-12-31; matches upstream cb8ff7ee6b live check; R8 for disabled gems). These gems switch their items off: Blade Blast of Unloading, Pride, Shield Charge. Confirmed: dropping them clears these stats (results/m5/req-experiment.json)"
   },
   {
    "id": "unmet-requirement-7b81b7",
@@ -1325,7 +1345,7 @@
    "builds": [
     "7b81b7"
    ],
-   "reason": "PoB never switches an item off for an unmet requirement (the game and the server do; R8 for disabled gems), so these gems switch their items off: Arcanist Brand, Awakened Enlighten, Bone Offering, Desecrate, Despair, Divine Ire, Enlighten, Flesh Offering, Frostblink, Inspiration, Malevolence, Purifying Flame of Revelations, Purity of Fire, Shie. Confirmed: dropping them clears these stats (results/m5/req-experiment.json)"
+   "reason": "PoB never switches an item off for an unmet requirement; the server does, because the requirements of the gems socketed in an item count toward the item's own requirement (shown as '(gem)'), so the server is right (confirmed in LocalExile 2026-12-31; matches upstream cb8ff7ee6b live check; R8 for disabled gems). These gems switch their items off: Arcanist Brand, Awakened Enlighten, Bone Offering, Desecrate, Despair, Divine Ire, Enlighten, Flesh Offering, Frostblink, Inspiration, Malevolence, Purifying Flame of Revelations, Purity of Fire, Shie. Confirmed: dropping them clears these stats (results/m5/req-experiment.json)"
   },
   {
    "id": "unmet-requirement-93e45e",
@@ -1337,7 +1357,7 @@
    "builds": [
     "93e45e"
    ],
-   "reason": "PoB never switches an item off for an unmet requirement (the game and the server do; R8 for disabled gems), so these gems switch their items off: Cast when Stunned, Cremation of the Volcano, Cruelty, Determination, Detonate Dead of Scavenging, Enfeeble, Firestorm of Pelting, Flame Surge of Combusting, Flame Wall, Flammability, Frostblink, Petri. Confirmed: dropping them clears these stats (results/m5/req-experiment.json)"
+   "reason": "PoB never switches an item off for an unmet requirement; the server does, because the requirements of the gems socketed in an item count toward the item's own requirement (shown as '(gem)'), so the server is right (confirmed in LocalExile 2026-12-31; matches upstream cb8ff7ee6b live check; R8 for disabled gems). These gems switch their items off: Cast when Stunned, Cremation of the Volcano, Cruelty, Determination, Detonate Dead of Scavenging, Enfeeble, Firestorm of Pelting, Flame Surge of Combusting, Flame Wall, Flammability, Frostblink, Petri. Confirmed: dropping them clears these stats (results/m5/req-experiment.json)"
   },
   {
    "id": "unmet-requirement-c47832",
@@ -1352,7 +1372,7 @@
    "builds": [
     "c47832"
    ],
-   "reason": "PoB never switches an item off for an unmet requirement (the game and the server do; R8 for disabled gems), so these gems switch their items off: Haste, Phase Run. Confirmed: dropping them clears these stats (results/m5/req-experiment.json)"
+   "reason": "PoB never switches an item off for an unmet requirement; the server does, because the requirements of the gems socketed in an item count toward the item's own requirement (shown as '(gem)'), so the server is right (confirmed in LocalExile 2026-12-31; matches upstream cb8ff7ee6b live check; R8 for disabled gems). These gems switch their items off: Haste, Phase Run. Confirmed: dropping them clears these stats (results/m5/req-experiment.json)"
   },
   {
    "id": "unmet-requirement-dc9278",
@@ -1368,7 +1388,7 @@
    "builds": [
     "dc9278"
    ],
-   "reason": "PoB never switches an item off for an unmet requirement (the game and the server do; R8 for disabled gems), so these gems switch their items off: Steelskin. Confirmed: dropping them clears these stats (results/m5/req-experiment.json)"
+   "reason": "PoB never switches an item off for an unmet requirement; the server does, because the requirements of the gems socketed in an item count toward the item's own requirement (shown as '(gem)'), so the server is right (confirmed in LocalExile 2026-12-31; matches upstream cb8ff7ee6b live check; R8 for disabled gems). These gems switch their items off: Steelskin. Confirmed: dropping them clears these stats (results/m5/req-experiment.json)"
   },
   {
    "id": "unmet-requirement-f5d8f5",
@@ -1380,7 +1400,7 @@
    "builds": [
     "f5d8f5"
    ],
-   "reason": "PoB never switches an item off for an unmet requirement (the game and the server do; R8 for disabled gems), so these gems switch their items off: Anger, Animate Guardian, Arrogance. Confirmed: dropping them clears these stats (results/m5/req-experiment.json)"
+   "reason": "PoB never switches an item off for an unmet requirement; the server does, because the requirements of the gems socketed in an item count toward the item's own requirement (shown as '(gem)'), so the server is right (confirmed in LocalExile 2026-12-31; matches upstream cb8ff7ee6b live check; R8 for disabled gems). These gems switch their items off: Anger, Animate Guardian, Arrogance. Confirmed: dropping them clears these stats (results/m5/req-experiment.json)"
   },
   {
    "id": "unmet-item-requirement-481a79",
