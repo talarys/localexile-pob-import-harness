@@ -193,6 +193,21 @@ def expected_es_scaling(ctx):
     return total if seen else None
 
 
+def pob_es_gain_total(ctx):
+    """PoB's own ES from 'gain X% of maximum Life/Mana as extra ES': the pool's final value (PoB's output) * X% * (1 + ES inc + Defences
+    inc), or None when the build has no such source. The server (upstream 387270f25a, 41a3d339ab) scales the base pool by the pool and ES
+    increases added together, so it is lower; the gap cannot exceed PoB's whole gain."""
+    rows = ctx["pob_mods"](["EnergyShield", "Defences", "LifeGainAsEnergyShield", "LifeConvertToEnergyShield", "ManaGainAsEnergyShield"])
+    es_inc = (_sum(rows, "EnergyShield", "INC") + _sum(rows, "Defences", "INC")) / 100
+    total, seen = 0.0, False
+    for pool, gains in (("Life", ("LifeGainAsEnergyShield", "LifeConvertToEnergyShield")), ("Mana", ("ManaGainAsEnergyShield",))):
+        x = sum(_sum(rows, g, "BASE") for g in gains)
+        if x <= 0 or ctx["pob"].get(pool) is None: continue
+        seen = True
+        total += ctx["pob"][pool] * x / 100 * (1 + es_inc)
+    return total if seen else None
+
+
 def entry_matches(e, ctx, row):
     """Every detector the entry names must hold: builds (id prefixes, confirmed by a removal experiment), nodes (any allocated), item_regex (any item text), gems (a regex on the name
     or id of an enabled gem; gem_from_item: only item-granted ones, gem_aura: only aura families, gem_global2: only with
@@ -231,6 +246,10 @@ def entry_matches(e, ctx, row):
     if e.get("es_scaling"):  # m7: the difference is the life/mana-as-ES scaling difference (see expected_es_scaling)
         exp = expected_es_scaling(ctx)
         if exp is None or abs((row["server"] - row["pob"]) - exp) > max(3.0, 0.1 * exp): return False
+        hit = True
+    if e.get("es_gain_bound"):  # the server's lower ES is at most PoB's whole life/mana-as-ES gain (see pob_es_gain_total)
+        tot = pob_es_gain_total(ctx)
+        if tot is None or not (0 < tot and 0 < row["pob"] - row["server"] <= tot + 3.0): return False
         hit = True
     if "pob_lt_any" in e:  # m7: any one of the listed PoB stats below its limit
         if not any(ctx["pob"].get(s) is not None and ctx["pob"][s] < lim for s, lim in e["pob_lt_any"].items()): return False

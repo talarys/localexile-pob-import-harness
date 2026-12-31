@@ -110,7 +110,7 @@
    "nodes": [
     29026
    ],
-   "reason": "Sanctuary of Thought: 20% of maximum mana as extra ES. Upstream 387270f25a and 41a3d339ab scale the base mana by (mana inc + ES inc) added together, citing the native 3.29.3c routine; PoB's own routine (CalcDefence.lua:1021-1052) is also additive, so the old scaling difference is gone. What is left follows the mana pool, which the server has lower (items switched off for gem requirements, refused auras). Server treated as right (cause C8, superseded)"
+   "reason": "Sanctuary of Thought: 20% of maximum mana as extra ES. Upstream 387270f25a and 41a3d339ab scale the base mana by (mana inc + ES inc) added together, citing the native 3.29.3c routine; PoB uses the final mana times the ES inc (see life-mana-as-es-additive). Server treated as right (cause C8, superseded)"
   },
   {
    "id": "dissolution-double-life",
@@ -1128,23 +1128,16 @@
    "reason": "PoB reserves more mana (or life) than it has (unreserved below 0); the server refuses the auras that do not fit, so the Clarity buff is missing. Narrowed (m7): one entry per stat, only the aura that gives it (was: any aura, 14 stats)"
   },
   {
-   "id": "clarity-refused-mana-as-es",
+   "id": "life-mana-as-es-additive",
    "stats": [
     "EnergyShield"
    ],
-   "pob_lt_any": {
-    "ManaUnreserved": 0,
-    "LifeUnreserved": 0
-   },
-   "item_regex": [
-    "Maximum Mana as Extra Maximum Energy Shield while affected by Clarity"
+   "pob_source": [
+    "(?m)^(LifeGainAsEnergyShield|ManaGainAsEnergyShield)\t"
    ],
-   "gems": [
-    "^Clarity$"
-   ],
-   "gem_aura": true,
    "direction": "pob-higher",
-   "reason": "Watcher's Eye 'Gain X% of Maximum Mana as Extra Maximum Energy Shield while affected by Clarity': PoB reserves more mana than it has (unreserved below 0) and the server refuses the aura that does not fit, so Clarity is missing and the server gives no mana-as-ES (b8cf22867c62: 882 of the 914 the additive formula gives). Not a scaling difference: upstream 387270f25a and 41a3d339ab scale base mana by (mana inc + ES inc) added together, which is also PoB's own routine"
+   "es_gain_bound": true,
+   "reason": "'Gain X% of Maximum Life/Mana as Extra Maximum Energy Shield' (Watcher's Eye mana-as-ES while affected by Clarity, Melding, Replica Soul Tether...): upstream 387270f25a and 41a3d339ab scale the BASE life/mana by (pool inc + ES inc) added together, per source, citing the native 3.29.3c routine (FUN_142531880); PoB uses the final pool times the ES inc, so it is higher (b8cf22867c62: server 7495 + 1635 x 8% x 4.07 = 8340, PoB 9222). Server treated as right, a rule difference by upstream design. Narrowed: PoB has the source line and the gap is positive and no larger than PoB's whole gain"
   },
   {
    "id": "item-granted-thirst-for-blood",
