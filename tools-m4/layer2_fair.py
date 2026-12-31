@@ -39,7 +39,7 @@ RESISTS = ("FireResist", "ColdResist", "LightningResist", "ChaosResist")
 # Onslaught go to the server as parity-suite state); the rest of the corpus config (rage 100, Fortification, "been hit
 # recently", Adrenaline, Lifetap, enemy conditions...) are PoB-only assumptions
 SHARED_INPUTS = {"bandit", "pantheonMajorGod", "pantheonMinorGod", "useFrenzyCharges", "usePowerCharges", "useEnduranceCharges",
-                 "buffOnslaught"}
+                 "buffOnslaught", "resistancePenalty"}
 
 
 def neutral_pob(src, dst, keep_flasks=False, keep_config=False, penalty0=False):
