@@ -83,3 +83,11 @@ own definition in `world.db` has no such line / has this modifier that PoB's tex
 (written by `learn_wording.py`: only unambiguous one-to-one rewordings and stat texts seen in one item, never a gem name).
 Tests: `python -I -m unittest discover -s tools-m4 -p "test_*.py"`.
 
+
+## Requirement rounding: rows off by one against PoB
+"Items and Gems have X% reduced Attribute Requirements" is scaled by the server in integer math rounded down, as the
+client's requirement check does. PoB floors a float (`m_floor(req * (1 + X / 100))`), which comes out 1 lower for some
+pairs: -30% at 90, 170 and 180; -32% at 75, 125, 150 and 175; -34% at 50, 100, 150 and 200 (PoB 65, server 66 at 100);
++40% at 45, 85, 90 and 165; +15% at 100, 180 and 200. A row where an item's attribute requirement or the item's
+on/off state differs by one point at such a pair is this rounding, not a server bug; check the requirement against
+both formulas before tagging it.

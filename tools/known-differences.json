@@ -648,18 +648,6 @@
    "reason": "R1: the item's reduced attribute requirement is ignored by the server (Progression.cs:2150-2152), so these gems switch their items off: Bear Trap, Haste, Sniper's Mark. Confirmed: dropping them clears these stats (results/m5/req-experiment.json)"
   },
   {
-   "id": "item-requirement-reduction-c0fc98",
-   "stats": [
-    "BlockChance",
-    "Int",
-    "Mana"
-   ],
-   "builds": [
-    "c0fc98"
-   ],
-   "reason": "R1: the item's reduced attribute requirement is ignored by the server (Progression.cs:2150-2152), so these gems switch their items off: Anger, Animate Guardian, Arrogance. Confirmed: dropping them clears these stats (results/m5/req-experiment.json)"
-  },
-  {
    "id": "item-requirement-reduction-cc0d71",
    "stats": [
     "Life",
@@ -1428,6 +1416,18 @@
     "f5d8f5"
    ],
    "reason": "PoB never switches an item off for an unmet requirement; the server does, because the requirements of the gems socketed in an item count toward the item's own requirement (shown as '(gem)'), so the server is right (confirmed in LocalExile 2026-12-31; matches upstream cb8ff7ee6b live check; R8 for disabled gems). These gems switch their items off: Anger, Animate Guardian, Arrogance. Confirmed: dropping them clears these stats (results/m5/req-experiment.json)"
+  },
+  {
+   "id": "unmet-requirement-c0fc98",
+   "stats": [
+    "BlockChance",
+    "Int",
+    "Mana"
+   ],
+   "builds": [
+    "c0fc98"
+   ],
+   "reason": "PoB never switches an item off for an unmet requirement; the server does, so the server is right. After the build's -9% reduction the item still needs 101 Str, and PoB's own output has Str 97 (PoB shows Str 97 < ReqStr 101), so the reduction is not the gap. These gems switch their items off: Anger, Animate Guardian, Arrogance. Confirmed: dropping them clears these stats (results/m5/req-experiment.json); rechecked after the requirement reduction fix (results/req-reduction/after)."
   },
   {
    "id": "unmet-item-requirement-481a79",
