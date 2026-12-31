@@ -36,6 +36,12 @@ RESISTS = ("FireResist", "ColdResist", "LightningResist", "ChaosResist")
 # the config inputs the offline server shares or applies as state (bandit, pantheon are character choices; charges and
 # Onslaught go to the server as parity-suite state); the rest of the corpus config (rage 100, Fortification, "been hit
 # recently", Adrenaline, Lifetap, enemy conditions...) are PoB-only assumptions
+# m19: that includes every 'recently' input an offline saved character cannot have (conditionCritRecently,
+# BeenHitRecently, BeenHitByAttackRecently, BlockedRecently, KilledRecently, UsedWarcryRecently, Used*FlaskRecently,
+# MinionsDiedRecently, GainedPowerChargeRecently, CausedBleedingRecently, ...; also conditionCastSpellRecently and
+# conditionAttackedRecently): they are all removed here, so PoB runs with them off. One thing stays: PoB itself
+# implies 'Cast a Spell Recently' / 'Attacked Recently' from a spell / attack main skill (CalcPerform.lua:244-250);
+# no input switches that off, so those differences are tagged in known-differences.json instead.
 SHARED_INPUTS = {"bandit", "pantheonMajorGod", "pantheonMinorGod", "useFrenzyCharges", "usePowerCharges", "useEnduranceCharges",
                  "buffOnslaught", "resistancePenalty"}
 

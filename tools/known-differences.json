@@ -242,12 +242,45 @@
    "id": "bone-offering",
    "stats": [
     "BlockChance",
-    "SpellBlockChance",
     "ManaRegenRecovery"
    ],
    "reason": "Bone Offering's block bonus (and the mana regeneration per block it feeds): PoB counts the offering as running (R3)",
    "gems": [
     "Bone Offering"
+   ],
+   "direction": "pob-higher"
+  },
+  {
+   "id": "bone-offering-spell-block",
+   "stats": [
+    "SpellBlockChance"
+   ],
+   "reason": "Bone Offering's spell block: PoB gives the 12-28% to the player, the gem text says 'granting all of your minions', and the server gives it to the minions only (gap 16; the server is treated as right)",
+   "gems": [
+    "Bone Offering"
+   ],
+   "direction": "pob-higher"
+  },
+  {
+   "id": "cast-spell-recently-spell-block",
+   "stats": [
+    "SpellBlockChance"
+   ],
+   "reason": "Spell block 'if you've Cast a Spell Recently' (Bastion of Hope +25, Guardian +10, Conjured Wall +8): PoB counts a spell main skill as cast recently, an offline saved character has cast nothing (the server applies Bastion/Guardian live once a spell is cast; Conjured Wall's stat is never read, gap 16)",
+   "nodes": [
+    39728,
+    30919
+   ],
+   "direction": "pob-higher"
+  },
+  {
+   "id": "cast-spell-recently-conjured-wall",
+   "stats": [
+    "SpellBlockChance"
+   ],
+   "reason": "Conjured Wall (cluster notable, +8% spell block if you've Cast a Spell Recently): PoB counts a spell main skill as cast recently, an offline saved character has not; the server never reads the stat (gap 16)",
+   "item_regex": [
+    "Conjured Wall"
    ],
    "direction": "pob-higher"
   },

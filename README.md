@@ -67,6 +67,8 @@ Run folders go to `scratch/<run-name>` (git-ignored).
 batch of 77 builds takes about 40 s with the PoB cache warm (layer 2's Gateway chunks run six at a time; the client DB's
 `Mods` table has no index, so lookups by Id go through `accounting.mod_row`, an in-memory index).
 
+Neutral PoB run: `neutral_pob` removes every config input except `SHARED_INPUTS` (so all 'recently' toggles are off); PoB still implies 'Cast a Spell Recently' / 'Attacked Recently' from the main skill, so spell block from those is tagged in `known-differences.json` (`cast-spell-recently-*`, `bone-offering-spell-block`).
+
 ## Item accounting (tools-m4)
 `tools-m4/accounting.py`, called by `layer1.py` for every item: each exported modifier line of the PoB XML is reduced to a
 template and its numbers; each saved modifier (characters DB) is rendered through the client's own stat descriptions
