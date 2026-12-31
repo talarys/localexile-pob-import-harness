@@ -940,6 +940,18 @@
    "direction": "server-higher"
   },
   {
+   "id": "duplicate-aura-gem",
+   "stats": [
+    "ManaUnreserved",
+    "LifeUnreserved"
+   ],
+   "reason": "The same aura gem socketed twice (Determination here): PoB reserves for both copies, the game runs one aura of a kind at a time (the second gem cannot start it; Gateway refuses it), so the server reserves one copy. Removing the second copy from the XML makes PoB match (341 = 341)",
+   "builds": [
+    "0c9d58efe1a6"
+   ],
+   "direction": "server-higher"
+  },
+  {
    "id": "over-pool-mana",
    "stats": [
     "ManaUnreserved"
